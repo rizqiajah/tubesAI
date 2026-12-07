@@ -1,0 +1,6 @@
+# Library yang dibutuhkan website saja (tanpa pelatihan) - untuk hosting seperti PythonAnywhere.
+# opencv-python-headless = OpenCV tanpa GUI (server tidak punya layar).
+flask
+numpy
+opencv-python-headless
+scikit-learn>=1.7

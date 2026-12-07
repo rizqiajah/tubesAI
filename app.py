@@ -8,8 +8,12 @@ Model, Cara Kerja. Mesin verifikasi ada di mesin_ki.py (memakai fitur.py, fuzzy_
 dan output/model.pkl hasil `python latih.py`), penyimpanan di database.py.
 
 Jalankan:
-  python latih.py        (sekali saja, untuk membuat output/model.pkl)
-  python app.py          (browser terbuka otomatis di http://localhost:5000)
+  python latih.py               (sekali saja, untuk membuat output/model.pkl)
+  python database.py buat-sandi (sekali saja, kata sandi menu Database & Riwayat)
+  python app.py                 (browser terbuka otomatis di http://localhost:5000)
+
+Di hosting (PythonAnywhere) file ini dimuat lewat WSGI: `from app import app as application`.
+Lihat PANDUAN_HOSTING.md.
 """
 
 import csv
@@ -42,6 +46,7 @@ PORT = int(os.environ.get("PORT", 5000))
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 60 * 1024 * 1024   # beberapa foto ponsel sekaligus
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"          # cookie login tidak ikut terkirim dari situs lain
 
 
 # ------------------------------------------------------------------ database
@@ -62,21 +67,25 @@ def gagal(pesan, kode=400):
     return jsonify({"galat": pesan}), kode
 
 
-# ------------------------------------------------------------------ kata sandi halaman Database
-PANJANG_MIN_SANDI = 6
+# ------------------------------------------------------------------ kata sandi Database & Riwayat
+# Kata sandi pertama dibuat lewat terminal server:  python database.py buat-sandi
+# (tidak dari halaman web, karena di hosting semua pengunjung bisa terlihat seperti "localhost").
+PANJANG_MIN_SANDI = database.PANJANG_MIN_SANDI
+MAKS_RIWAYAT_SESI = 50      # pengecekan milik pengunjung ini yang boleh ia beri label tanpa kata sandi
 
 
 def sudah_masuk():
     return session.get("admin_database") is True
 
 
-def dari_laptop_ini():
-    """Kata sandi pertama hanya boleh dibuat dari komputer server, bukan dari HP / komputer lain."""
-    return request.remote_addr in ("127.0.0.1", "::1")
+def catat_riwayat_sesi(rid):
+    """Pengunjung tanpa kata sandi tetap boleh memberi label pada hasil cek miliknya sendiri."""
+    milik = session.get("riwayat_saya", [])[-(MAKS_RIWAYAT_SESI - 1):]
+    session["riwayat_saya"] = milik + [rid]
 
 
 def perlu_sandi(fungsi):
-    """Penanda untuk API yang mengubah database profil: wajib sudah memasukkan kata sandi."""
+    """Penanda untuk API Database & Riwayat: wajib sudah memasukkan kata sandi."""
     @wraps(fungsi)
     def bungkus(*args, **kwargs):
         if not sudah_masuk():
@@ -222,6 +231,7 @@ def _konteks_halaman():
     except M.ModelBelumAda:
         info = None
     return {"jumlah_rujukan": JUMLAH_RUJUKAN, "maks_bandingkan": MAKS_RUJUKAN_BANDINGKAN, "model": info,
+            "ada_dataset": bool(M.isi_dataset()),
             "himpunan_vote": FZ.HIMPUNAN_VOTE, "himpunan_jarak": FZ.HIMPUNAN_JARAK,
             "himpunan_curiga": FZ.HIMPUNAN_CURIGA, "aturan": FZ.ATURAN,
             "batas_terima": FZ.BATAS_TERIMA, "batas_tolak": FZ.BATAS_TOLAK}
@@ -230,9 +240,9 @@ def _konteks_halaman():
 def _buat_halaman(template, judul):
     def tampil():
         konteks = _konteks_halaman()
-        if template == "database.html":
+        if template in ("database.html", "riwayat.html"):
             konteks.update(masuk=sudah_masuk(), ada_sandi=database.ambil_hash_sandi(db()) is not None,
-                           boleh_buat=dari_laptop_ini(), panjang_min_sandi=PANJANG_MIN_SANDI)
+                           panjang_min_sandi=PANJANG_MIN_SANDI)
         return render_template(template, judul=judul, **konteks)
     tampil.__name__ = "hal_" + template.split(".")[0]
     return tampil
@@ -242,8 +252,17 @@ for _url, (_tpl, _judul) in HALAMAN.items():
     app.add_url_rule(_url, view_func=_buat_halaman(_tpl, _judul))
 
 
+def berkas_publik(rel):
+    """Hanya hasil scan TTD rujukan profil (dipakai menu Cek) yang boleh dibuka tanpa kata sandi.
+    Gambar riwayat (uji/) dan foto asli rujukan hanya untuk yang sudah memasukkan kata sandi."""
+    bagian = rel.split("/")
+    return len(bagian) == 3 and bagian[0] == "rujukan" and bagian[2].startswith("ref_")
+
+
 @app.route("/berkas/<path:rel>")
 def berkas(rel):
+    if not (berkas_publik(rel) or sudah_masuk()):
+        abort(403)
     return send_from_directory(DATA, rel)
 
 
@@ -348,24 +367,6 @@ def api_buat_profil():
     return jsonify(profil_ke_dict(db().execute("SELECT * FROM profil WHERE id=?", (pid,)).fetchone())), 201
 
 
-@app.post("/api/sandi/buat")
-def api_buat_sandi():
-    """Membuat kata sandi Database untuk pertama kali (hanya dari laptop server)."""
-    if database.ambil_hash_sandi(db()) is not None:
-        return gagal("Kata sandi sudah ada. Masukkan kata sandi untuk membuka Database.")
-    if not dari_laptop_ini():
-        return gagal("Kata sandi pertama hanya bisa dibuat dari laptop yang menjalankan website.", 403)
-    masuk = request.get_json(silent=True) or {}
-    sandi, ulang = masuk.get("sandi") or "", masuk.get("ulang") or ""
-    if len(sandi) < PANJANG_MIN_SANDI:
-        return gagal(f"Kata sandi minimal {PANJANG_MIN_SANDI} karakter.")
-    if sandi != ulang:
-        return gagal("Ulangi kata sandi dengan sama persis.")
-    database.simpan_hash_sandi(db(), generate_password_hash(sandi))
-    session["admin_database"] = True
-    return jsonify({"ok": True})
-
-
 @app.post("/api/sandi/masuk")
 def api_masuk():
     hash_sandi = database.ambil_hash_sandi(db())
@@ -402,20 +403,34 @@ def api_ganti_sandi():
 @app.post("/api/profil/impor-cedar")
 @perlu_sandi
 def api_impor_cedar():
-    """Impor profil contoh CEDAR: 5 citra referensi yang sama dengan saat pelatihan."""
+    """Impor profil contoh CEDAR: 5 citra referensi yang sama dengan saat pelatihan.
+    Jika folder dataset/ tidak ada (mis. di hosting), profil diambil langsung dari model.pkl
+    (vektor profil sama persis, hanya tanpa gambar rujukan)."""
     ref = M.referensi_cedar()
-    if not ref:
-        return gagal("Folder dataset/ tidak ditemukan. Jalankan konversi_cedar.py terlebih dahulu.")
     ada = {r["nama"] for r in db().execute("SELECT nama FROM profil WHERE sumber='cedar'").fetchall()}
     baru = []
-    for orang, paths in ref.items():
-        nama = f"CEDAR {orang}"
-        if nama in ada:
-            continue
-        nomor = ", ".join(sorted(p.stem for p in paths))
-        ket = f"dataset/{orang} - referensi: asli {nomor} (uji dengan citra lain)"
-        simpan_profil(nama, ket, "cedar", [(M.baca_file(p), None, M.rel_dari_path(p)) for p in paths], orang)
-        baru.append(nama)
+    if ref:
+        for orang, paths in ref.items():
+            nama = f"CEDAR {orang}"
+            if nama in ada:
+                continue
+            nomor = ", ".join(sorted(p.stem for p in paths))
+            ket = f"dataset/{orang} - referensi: asli {nomor} (uji dengan citra lain)"
+            simpan_profil(nama, ket, "cedar", [(M.baca_file(p), None, M.rel_dari_path(p)) for p in paths], orang)
+            baru.append(nama)
+    else:
+        conn = db()
+        for orang, vektor in sorted(M.muat_model()["referensi"].items()):
+            nama = f"CEDAR {orang}"
+            if nama in ada:
+                continue
+            conn.execute(
+                "INSERT INTO profil(nama, keterangan, sumber, pemilik_dataset, vektor, konsistensi, dibuat) "
+                "VALUES (?,?,?,?,?,?,?)",
+                (nama, f"dataset/{orang} - profil dari model.pkl (gambar rujukan tidak tersedia)", "cedar",
+                 orang, json.dumps([float(v) for v in vektor]), None, database.sekarang()))
+            baru.append(nama)
+        conn.commit()
     return jsonify({"diimpor": baru, "sudah_ada": len(ada)})
 
 
@@ -467,6 +482,7 @@ def api_cek():
     hasil["detik"] = time.perf_counter() - t0
 
     hasil["riwayat_id"] = simpan_riwayat(hasil, u, scan, pid, p["nama"], "cek", hasil["label_sebenarnya"])
+    catat_riwayat_sesi(hasil["riwayat_id"])
     hasil.update({"uji": M.ke_png_base64(scan), "profil": profil_ke_dict(p)})
     return jsonify(hasil)
 
@@ -504,12 +520,14 @@ def api_bandingkan():
 
     nama = f"Bandingkan ({len(rujukan)} TTD rujukan" + (f", {pemilik})" if pemilik else ")")
     hasil["riwayat_id"] = simpan_riwayat(hasil, ub, scan_b, None, nama, "bandingkan", hasil["label_sebenarnya"])
+    catat_riwayat_sesi(hasil["riwayat_id"])
     hasil.update({"a": [M.ke_png_base64(s) for _, _, s in rujukan], "uji": M.ke_png_base64(scan_b)})
     return jsonify(hasil)
 
 
 # ------------------------------------------------------------------ API riwayat & evaluasi
 @app.get("/api/riwayat")
+@perlu_sandi
 def api_riwayat():
     baris = db().execute("SELECT * FROM riwayat ORDER BY id DESC LIMIT 500").fetchall()
     return jsonify([{**dict(r),
@@ -520,6 +538,8 @@ def api_riwayat():
 
 @app.post("/api/riwayat/<int:rid>/label")
 def api_label(rid):
+    if not (sudah_masuk() or rid in session.get("riwayat_saya", [])):
+        return gagal("Masukkan kata sandi (menu Riwayat) untuk mengubah label pengecekan ini.", 401)
     label = (request.get_json(silent=True) or {}).get("label")
     if label not in ("asli", "palsu", None):
         return gagal("Label harus 'asli', 'palsu', atau kosong.")
@@ -529,6 +549,7 @@ def api_label(rid):
 
 
 @app.delete("/api/riwayat/<int:rid>")
+@perlu_sandi
 def api_hapus_riwayat(rid):
     r = db().execute("SELECT berkas, berkas_asli FROM riwayat WHERE id=?", (rid,)).fetchone()
     for kolom in ("berkas", "berkas_asli"):
@@ -602,6 +623,7 @@ def api_model():
 
 
 @app.route("/api/pengaturan", methods=["GET", "POST"])
+@perlu_sandi
 def api_pengaturan():
     if request.method == "POST":
         masuk = request.get_json(silent=True) or {}
@@ -618,6 +640,8 @@ if __name__ == "__main__":
     print(f"  CekTTD berjalan. Buka di browser: {alamat}")
     print(f"  Dari HP (Wi-Fi sama): http://<IP-laptop>:{PORT}")
     print(f"  Database: {database.PATH_DB}")
+    if database.ambil_hash_sandi_saja() is None:
+        print("  Kata sandi Database/Riwayat belum ada. Buat dengan: python database.py buat-sandi")
     try:
         info = M.info_model()
         print(f"  Model dimuat: K = {info['k']}, {info['jumlah_fitur']} fitur pilihan GA")

@@ -21,6 +21,7 @@ Tambahan untuk website:
 import base64
 import csv
 import hashlib
+import json
 import pickle
 import time
 import warnings
@@ -37,6 +38,9 @@ PATH_MODEL = AKAR / "output" / "model.pkl"
 PATH_SELISIH = AKAR / "output" / "selisih.csv"     # data latih KNN beserta asal-usulnya
 FOLDER_OUTPUT = AKAR / "output"
 FOLDER_DATASET = (AKAR / "dataset").resolve()
+# sha256 tiap citra dataset/ -> path relatif. Ikut di GitHub supaya di hosting (tanpa folder dataset/)
+# citra CEDAR yang diunggah tetap dikenali dan diproses sama persis dengan latih.py.
+PATH_HASH_DATASET = AKAR / "output" / "hash_dataset.json"
 EKSTENSI = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff"}
 
 SISI_MAKS = 1600          # gambar besar diperkecil dulu supaya cepat
@@ -119,14 +123,24 @@ _indeks_hash = None
 
 
 def indeks_hash_dataset():
-    """{sha256 isi file: path relatif} untuk semua gambar di dataset/ (dibuat sekali)."""
+    """{sha256 isi file: path relatif} untuk semua gambar di dataset/ (dibuat sekali).
+    Jika folder dataset/ ada, indeks dihitung dari file dan disimpan ke output/hash_dataset.json
+    (hanya bila berubah). Jika tidak ada (mis. di hosting), indeks dibaca dari file json itu."""
     global _indeks_hash
     if _indeks_hash is None:
-        _indeks_hash = {}
+        indeks = {}
         for orang in isi_dataset():
             for rel in orang["asli"] + orang["palsu"]:
                 isi = (FOLDER_DATASET / rel).read_bytes()
-                _indeks_hash[hashlib.sha256(isi).hexdigest()] = rel
+                indeks[hashlib.sha256(isi).hexdigest()] = rel
+        tersimpan = None
+        if PATH_HASH_DATASET.exists():
+            with open(PATH_HASH_DATASET, encoding="utf-8") as f:
+                tersimpan = json.load(f)
+        if indeks and indeks != tersimpan:
+            with open(PATH_HASH_DATASET, "w", encoding="utf-8") as f:
+                json.dump(indeks, f, indent=0, sort_keys=True)
+        _indeks_hash = indeks or tersimpan or {}
     return _indeks_hash
 
 

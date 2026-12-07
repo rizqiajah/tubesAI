@@ -1,0 +1,19 @@
+{# Dipakai halaman Database dan Riwayat saat belum memasukkan kata sandi. #}
+{% if ada_sandi %}
+<form class="kartu kotak-sandi" id="form-masuk" autocomplete="off">
+  <h2>🔒 {{ judul }} terkunci</h2>
+  <p class="kecil-abu" style="margin-top:0">Masukkan kata sandi untuk membuka menu Database dan Riwayat.</p>
+  <label class="field">Kata sandi<input type="password" name="sandi" required autofocus autocomplete="current-password"></label>
+  <div id="galat"></div>
+  <button class="tombol lebar" type="submit">Buka</button>
+  <p class="kecil-abu">Lupa kata sandi? Di komputer server jalankan <code>python database.py buat-sandi</code> untuk membuat yang baru.</p>
+</form>
+{% else %}
+<div class="kartu kotak-sandi">
+  <h2>🔒 {{ judul }} terkunci</h2>
+  <p>Kata sandi belum dibuat. Pengelola website membuatnya sekali lewat terminal di komputer server
+    (laptop atau console hosting):</p>
+  <p><code>python database.py buat-sandi</code></p>
+  <p class="kecil-abu">Menu Cek Keaslian, Bandingkan, dan Daftarkan tetap bisa dipakai tanpa kata sandi.</p>
+</div>
+{% endif %}

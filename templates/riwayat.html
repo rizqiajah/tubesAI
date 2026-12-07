@@ -6,6 +6,12 @@
   <p>Isi kolom <b>Kebenaran</b> dengan kondisi sebenarnya (asli/palsu). Data berlabel dipakai menu Evaluasi. ✓ = keputusan benar (asli → TERIMA, palsu → TOLAK), ✗ = salah, ? = PERIKSA MANUAL.
     Jika profil dan TTD yang dicek sama-sama dari <code>dataset/</code>, label terisi otomatis.</p>
 </div>
-<label class="centang" style="justify-content:center"><input type="checkbox" id="simpan-uji"> Simpan gambar TTD yang dicek ke riwayat</label>
+{% if masuk %}
+<div style="display:flex;gap:14px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-bottom:14px">
+  <label class="centang" style="margin:0"><input type="checkbox" id="simpan-uji"> Simpan gambar TTD yang dicek ke riwayat</label>
+  <button class="tombol garis" id="keluar" type="button">🔒 Kunci lagi</button></div>
 <div class="kartu" id="tabel"><div class="kosong">Memuat…</div></div>
+{% else %}
+{% include "_kunci.html" %}
+{% endif %}
 {% endblock %}

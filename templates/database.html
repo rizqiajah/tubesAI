@@ -21,31 +21,7 @@
 </form>
 <div id="daftar"><div class="kosong">Memuat…</div></div>
 
-{% elif ada_sandi %}
-<form class="kartu kotak-sandi" id="form-masuk" autocomplete="off">
-  <h2>🔒 Database terkunci</h2>
-  <p class="kecil-abu" style="margin-top:0">Masukkan kata sandi untuk melihat, mengimpor, dan menghapus profil.</p>
-  <label class="field">Kata sandi<input type="password" name="sandi" required autofocus autocomplete="current-password"></label>
-  <div id="galat"></div>
-  <button class="tombol lebar" type="submit">Buka Database</button>
-  <p class="kecil-abu">Lupa kata sandi? Di laptop server jalankan <code>python database.py reset-sandi</code>, lalu buat kata sandi baru.</p>
-</form>
-
-{% elif boleh_buat %}
-<form class="kartu kotak-sandi" id="form-buat" autocomplete="off">
-  <h2>🔒 Buat kata sandi Database</h2>
-  <p class="kecil-abu" style="margin-top:0">Belum ada kata sandi. Buat sekarang supaya hanya Anda yang bisa melihat, mengimpor, dan menghapus profil.
-    Menu Cek Keaslian tetap bisa memilih profil tanpa kata sandi.</p>
-  <label class="field">Kata sandi baru (min. {{ panjang_min_sandi }} karakter)<input type="password" name="sandi" required minlength="{{ panjang_min_sandi }}" autofocus autocomplete="new-password"></label>
-  <label class="field">Ulangi kata sandi<input type="password" name="ulang" required minlength="{{ panjang_min_sandi }}" autocomplete="new-password"></label>
-  <div id="galat"></div>
-  <button class="tombol lebar" type="submit">Simpan kata sandi</button>
-</form>
-
 {% else %}
-<div class="kartu kotak-sandi">
-  <h2>🔒 Database terkunci</h2>
-  <p>Kata sandi Database belum dibuat. Kata sandi hanya bisa dibuat dari laptop yang menjalankan website (buka halaman Database lewat <code>localhost</code> di laptop itu).</p>
-</div>
+{% include "_kunci.html" %}
 {% endif %}
 {% endblock %}

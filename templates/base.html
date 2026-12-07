@@ -8,7 +8,7 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2316213A'/><path d='M6 21c3-8 5-11 6-9s-2 9 1 8 4-9 6-8-1 7 2 7 3-3 5-4' fill='none' stroke='%23E0703A' stroke-width='2.4' stroke-linecap='round'/></svg>">
   <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </head>
-<body data-halaman="{% block halaman %}{% endblock %}" data-n="{{ jumlah_rujukan }}" data-maks="{{ maks_bandingkan }}">
+<body data-halaman="{% block halaman %}{% endblock %}" data-n="{{ jumlah_rujukan }}" data-maks="{{ maks_bandingkan }}" data-ada-dataset="{{ 1 if ada_dataset else 0 }}">
 <header class="kepala">
   <div class="wadah">
     <a class="logo" href="/">

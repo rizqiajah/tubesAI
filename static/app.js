@@ -183,7 +183,7 @@ function buatZona(el, { onFile, multiple = false, teks = "Pilih gambar tanda tan
   el.innerHTML = `<div class="baris-tombol">
       <button type="button" class="tombol tombol-besar" data-z="pilih">${IKON.unggah} ${esc(teks)}</button>
       <button type="button" class="tombol tombol-besar oranye" data-z="kamera">${IKON.kamera} Scan dengan kamera</button>
-      <button type="button" class="tombol tombol-besar garis" data-z="dataset">${IKON.dataset} Pilih dari dataset</button>
+      ${document.body.dataset.adaDataset === "1" ? `<button type="button" class="tombol tombol-besar garis" data-z="dataset">${IKON.dataset} Pilih dari dataset</button>` : ""}
     </div>
     <div class="kecil">atau seret gambar ke sini · tempel dengan Ctrl+V · JPG/PNG</div>`;
   const kirim = async (files) => { for (const f of files) if (f.type.startsWith("image/")) { if ((await onFile(f)) === false) break; } };
@@ -770,10 +770,14 @@ function pasangFormSandi(form, url, kotakGalat, ambilData) {
   });
 }
 
+/* Form kata sandi (templates/_kunci.html) di halaman Database dan Riwayat */
+function pasangFormMasuk() {
+  const form = $("#form-masuk");
+  if (form) pasangFormSandi(form, "/api/sandi/masuk", $("#galat"), (fd) => ({ sandi: fd.get("sandi") }));
+}
+
 HALAMAN.database = async () => {
-  const formMasuk = $("#form-masuk"), formBuat = $("#form-buat");
-  if (formMasuk) pasangFormSandi(formMasuk, "/api/sandi/masuk", $("#galat"), (fd) => ({ sandi: fd.get("sandi") }));
-  if (formBuat) pasangFormSandi(formBuat, "/api/sandi/buat", $("#galat"), (fd) => ({ sandi: fd.get("sandi"), ulang: fd.get("ulang") }));
+  pasangFormMasuk();
   const el = $("#daftar");
   if (!el) return;                                   // masih terkunci
 
@@ -835,7 +839,10 @@ function tandaBenar(label, keputusan) {
 }
 
 HALAMAN.riwayat = async () => {
+  pasangFormMasuk();
   const el = $("#tabel");
+  if (!el) return;                                   // masih terkunci
+  $("#keluar").addEventListener("click", async () => { await api("/api/sandi/keluar", { method: "POST" }); location.reload(); });
   const kotakSimpan = $("#simpan-uji");
   api("/api/pengaturan").then((a) => { kotakSimpan.checked = a.simpan_uji; });
   kotakSimpan.addEventListener("change", async () => {

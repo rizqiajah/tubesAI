@@ -97,9 +97,11 @@ def ubah_pengaturan(con, simpan_uji):
     con.commit()
 
 
-# ------------------------------------------------------------------ kata sandi halaman Database
+# ------------------------------------------------------------------ kata sandi Database & Riwayat
 # Yang disimpan hanya HASH kata sandi (werkzeug: pbkdf2/scrypt + salt), bukan kata sandinya.
+# Kata sandi dibuat lewat terminal server:  python database.py buat-sandi
 KUNCI_SANDI = "sandi_database"
+PANJANG_MIN_SANDI = 6
 
 
 def ambil_hash_sandi(con):
@@ -112,8 +114,37 @@ def simpan_hash_sandi(con, hash_sandi):
     con.commit()
 
 
+def ambil_hash_sandi_saja():
+    """Seperti ambil_hash_sandi, tetapi membuka koneksi sendiri (untuk dipakai di luar request)."""
+    con = buka()
+    try:
+        return ambil_hash_sandi(con)
+    finally:
+        con.close()
+
+
+def buat_sandi_terminal():
+    """Membuat / mengganti kata sandi dari terminal (input tidak terlihat saat diketik)."""
+    from getpass import getpass
+    from werkzeug.security import generate_password_hash
+    sandi = getpass(f"Kata sandi baru (min. {PANJANG_MIN_SANDI} karakter): ")
+    if len(sandi) < PANJANG_MIN_SANDI:
+        print(f"Gagal: kata sandi minimal {PANJANG_MIN_SANDI} karakter.")
+        return False
+    if getpass("Ulangi kata sandi: ") != sandi:
+        print("Gagal: kata sandi yang diulang tidak sama.")
+        return False
+    con = buka()
+    try:
+        simpan_hash_sandi(con, generate_password_hash(sandi))
+    finally:
+        con.close()
+    print("Kata sandi disimpan. Buka menu Database atau Riwayat lalu masukkan kata sandi ini.")
+    return True
+
+
 def hapus_sandi():
-    """Menghapus kata sandi (jika lupa). Setelah itu kata sandi baru dibuat lagi dari laptop ini."""
+    """Menghapus kata sandi. Setelah itu Database & Riwayat terkunci sampai dibuat yang baru."""
     con = buka()
     try:
         with con:
@@ -134,11 +165,15 @@ def kunci_rahasia():
 
 
 if __name__ == "__main__":
-    # Lupa kata sandi Database:  python database.py reset-sandi
+    # Buat / ganti kata sandi (juga jika lupa):  python database.py buat-sandi
+    # Hapus kata sandi:                           python database.py reset-sandi
     import sys
-    if sys.argv[1:] == ["reset-sandi"]:
-        inisialisasi()
-        print("Kata sandi Database dihapus. Buka halaman Database dari laptop ini untuk membuat yang baru."
+    inisialisasi()
+    if sys.argv[1:] == ["buat-sandi"]:
+        sys.exit(0 if buat_sandi_terminal() else 1)
+    elif sys.argv[1:] == ["reset-sandi"]:
+        print("Kata sandi dihapus. Buat yang baru dengan: python database.py buat-sandi"
               if hapus_sandi() else "Belum ada kata sandi yang tersimpan.")
     else:
-        print("Pemakaian: python database.py reset-sandi")
+        print("Pemakaian: python database.py buat-sandi   (buat / ganti kata sandi Database & Riwayat)")
+        print("           python database.py reset-sandi  (hapus kata sandi)")
