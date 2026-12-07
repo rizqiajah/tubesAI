@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block halaman %}riwayat{% endblock %}
+{% block isi %}
+<div class="judul-hal">
+  <h1>Riwayat Pengecekan</h1>
+  <p>Isi kolom <b>Kebenaran</b> dengan kondisi sebenarnya (asli/palsu). Data berlabel dipakai menu Evaluasi. ✓ = keputusan benar (asli → TERIMA, palsu → TOLAK), ✗ = salah, ? = PERIKSA MANUAL.
+    Jika profil dan TTD yang dicek sama-sama dari <code>dataset/</code>, label terisi otomatis.</p>
+</div>
+<label class="centang" style="justify-content:center"><input type="checkbox" id="simpan-uji"> Simpan gambar TTD yang dicek ke riwayat</label>
+<div class="kartu" id="tabel"><div class="kosong">Memuat…</div></div>
+{% endblock %}

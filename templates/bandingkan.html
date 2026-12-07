@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block halaman %}bandingkan{% endblock %}
+{% block isi %}
+<div class="judul-hal">
+  <h1>Bandingkan Tanda Tangan</h1>
+  <p>Tanpa mendaftarkan profil: masukkan 1–{{ maks_bandingkan }} TTD asli sebagai rujukan (disarankan {{ jumlah_rujukan }}), lalu TTD yang ingin dicek. Profil dibentuk dari rata-rata rujukan saat itu juga. Hasilnya masuk ke Riwayat.</p>
+</div>
+<div class="dua-kolom">
+  <div class="kartu"><h2><span class="no">A</span> TTD rujukan (asli)</h2>
+    <div id="zona-a"></div>
+    <p id="hitung-a" style="font-weight:600;margin:14px 0 8px"></p>
+    <div class="thumbs" id="grid-a"></div>
+  </div>
+  <div class="kartu"><h2><span class="no">B</span> TTD yang dicek</h2>
+    <div id="zona-b"></div>
+    <div class="pratinjau" id="pra-b" style="grid-template-columns:1fr;margin-top:12px"></div>
+  </div>
+</div>
+<div id="galat"></div>
+<button class="tombol lebar oranye" id="tombol" disabled>Bandingkan</button>
+<div class="kartu sembunyi" id="hasil" style="margin-top:18px"></div>
+{% endblock %}

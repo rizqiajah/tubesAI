@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block halaman %}cara{% endblock %}
+{% block isi %}
+<div class="judul-hal">
+  <h1>Cara Kerja CekTTD</h1>
+  <p>Sistem verifikasi tanda tangan offline berbasis citra menggunakan K-Nearest Neighbor dan logika fuzzy dengan optimasi algoritma genetika.</p>
+</div>
+<div class="kartu">
+  <h2>Alur</h2>
+  <div class="alur"><span>Citra</span><i>→</i><span>Preprocessing</span><i>→</i><span>25 fitur</span><i>→</i><span>Normalisasi min-max</span><i>→</i><span>Vektor selisih</span><i>→</i><span>KNN (hasil GA)</span><i>→</i><span>Fuzzy Mamdani</span><i>→</i><span>TERIMA / PERIKSA / TOLAK</span></div>
+</div>
+<div class="dua-kolom">
+  <div class="kartu">
+    <h2>1. Preprocessing ("scan")</h2>
+    <ol>
+      <li>Ubah ke grayscale, lalu haluskan dengan Gaussian blur 3×3.</li>
+      <li>Binerisasi Otsu (dibalik): tinta = putih, kertas = hitam.</li>
+      <li>Opening 2×2, lalu buang komponen tinta &lt; 15 piksel (bintik kotoran).</li>
+      <li>Potong ke kotak goresan, lalu ubah ukuran ke 300×150.</li>
+    </ol>
+    <p class="kecil-abu"><b>Khusus foto kamera / HP / kolom tulis:</b> sebelum langkah di atas, bayangan dan cahaya tidak rata dihilangkan dulu
+      (citra dibagi dengan perkiraan latar kertas, lalu kontrasnya dinormalisasi). Gambar yang isinya sama persis dengan file di
+      <code>dataset/</code> diproses apa adanya, supaya hasilnya identik dengan <code>latih.py</code>.</p>
+  </div>
+  <div class="kartu">
+    <h2>2. Ekstraksi 25 fitur</h2>
+    <ul>
+      <li><b>Global:</b> rasio aspek, kepadatan tinta, titik berat (x, y), kemiringan, jumlah goresan terpisah, soliditas.</li>
+      <li><b>Kerumitan:</b> rata-rata transisi latar→tinta per baris dan per kolom.</li>
+      <li><b>Lokal:</b> kepadatan tinta pada grid 4×4 (16 fitur).</li>
+    </ul>
+    <p>Semua fitur dinormalisasi min-max ke 0–1 memakai skala dari data latih.</p>
+  </div>
+</div>
+<div class="dua-kolom">
+  <div class="kartu">
+    <h2>3. Profil dan vektor selisih</h2>
+    <p>Profil seseorang = rata-rata fitur dari {{ jumlah_rujukan }} TTD aslinya. TTD yang dicek diubah menjadi:</p>
+    <div class="rumus">selisih = | fitur uji − profil orang yang diklaim |</div>
+    <p>KNN mengklasifikasi <b>selisih</b> ini, bukan fitur mentahnya. Karena itu satu model berlaku untuk semua orang (<i>writer-independent</i>): orang baru cukup didaftarkan tanpa melatih ulang.</p>
+  </div>
+  <div class="kartu">
+    <h2>4. KNN dengan hasil algoritma genetika</h2>
+    {% if model %}
+    <p>GA memilih <b>{{ model.jumlah_fitur }} dari 25 fitur</b> dan <b>K = {{ model.k }}</b>. KNN mencari {{ model.k }} contoh selisih terdekat di {{ model.jumlah_data_latih }} data latih, lalu menghasilkan dua angka untuk fuzzy:</p>
+    {% endif %}
+    <ul>
+      <li><b>vote_asli</b> = proporsi tetangga berlabel asli (0–1).</li>
+      <li><b>jarak</b> = panjang vektor selisih ÷ √(jumlah fitur) ÷ persentil-95 jarak data latih (dipotong maks. 1).</li>
+    </ul>
+    <p>Kromosom GA = 25 bit seleksi fitur + 1 gen indeks K (1, 3, …, 15). Fitness = akurasi 5-fold CV − 0,002 × jumlah fitur. Detail di menu <a href="/model">Model</a>.</p>
+  </div>
+</div>
+<div class="kartu">
+  <h2>5. Logika fuzzy Mamdani</h2>
+  <p>Dua input (vote_asli dan jarak), masing-masing tiga himpunan; output skor kecurigaan 0–100. AND = min, agregasi = max, defuzzifikasi = centroid.</p>
+  <div class="dua-kolom">
+    <div class="tabel-gulir"><table>
+      <thead><tr><th>Variabel</th><th>Himpunan</th><th>Trapesium (a, b, c, d)</th></tr></thead>
+      <tbody>
+      {% for judul_var, himp in [("vote_asli", himpunan_vote), ("jarak", himpunan_jarak), ("kecurigaan", himpunan_curiga)] %}
+        {% for nama, p in himp.items() %}
+        <tr><td>{{ judul_var if loop.first else "" }}</td><td>{{ nama }}</td><td class="num">{{ p|join(", ") }}</td></tr>
+        {% endfor %}
+      {% endfor %}
+      </tbody></table></div>
+    <div class="tabel-gulir"><table>
+      <thead><tr><th>#</th><th>JIKA vote_asli</th><th>DAN jarak</th><th>MAKA kecurigaan</th></tr></thead>
+      <tbody>
+      {% for v, j, c in aturan %}
+        <tr><td>R{{ loop.index }}</td><td>{{ v }}</td><td>{{ j }}</td><td><span class="pil curiga-{{ c }}">{{ c }}</span></td></tr>
+      {% endfor %}
+      </tbody></table></div>
+  </div>
+  <p style="margin-top:14px">Keputusan: skor &lt; {{ batas_terima }} → <span class="pil terima">TERIMA</span>,
+    {{ batas_terima }}–{{ batas_tolak }} → <span class="pil periksa">PERIKSA MANUAL</span>,
+    &gt; {{ batas_tolak }} → <span class="pil tolak">TOLAK</span>.</p>
+  <p>Fungsi fuzzy diimplementasi manual dengan numpy (tanpa pustaka fuzzy) agar setiap langkah bisa dijelaskan. Hasil setiap langkah ditampilkan di halaman <a href="/cek">Cek Keaslian</a>.</p>
+</div>
+<div class="kartu">
+  <h2>Kenapa fuzzy, bukan langsung keputusan KNN?</h2>
+  <ul>
+    <li>KNN hanya memberi "asli" atau "palsu". Fuzzy menggabungkan <b>seberapa yakin</b> KNN (vote) dengan <b>seberapa jauh</b> TTD dari profil (jarak).</li>
+    <li>Kasus ragu-ragu tidak dipaksa menjadi asli/palsu, tetapi diarahkan ke <b>PERIKSA MANUAL</b>. Ini mengurangi tanda tangan palsu yang lolos.</li>
+  </ul>
+</div>
+<div class="kartu">
+  <h2>Perbandingan visual dan label otomatis</h2>
+  <ul>
+    <li>Di bawah setiap hasil, TTD yang dicek ditumpuk dengan TTD asli yang paling mirip: <span style="color:#1F9D55">hijau</span> = goresan hanya ada di TTD asli, <span style="color:#E5322D">merah</span> = hanya ada di TTD yang dicek, hitam = sama.</li>
+    <li>Perbedaan TTD yang dicek dengan TTD asli dibandingkan dengan perbedaan wajar antar sesama TTD asli. Ini hanya penjelas; keputusan tetap dari KNN + fuzzy.</li>
+    <li>Jika profil dan TTD yang dicek sama-sama berasal dari <code>dataset/</code>, label sebenarnya (asli/palsu) diisi otomatis sehingga langsung masuk menu <a href="/evaluasi">Evaluasi</a>.</li>
+  </ul>
+</div>
+<div class="kartu">
+  <h2>Batasan</h2>
+  <p>Model dilatih dengan dataset CEDAR (citra hasil scanner, 10 orang). Foto kamera ponsel bisa menghasilkan fitur yang berbeda dari citra scanner, jadi pakai kertas putih polos, pulpen gelap, dan cahaya merata. Hasil adalah alat bantu akademik, bukan bukti hukum.</p>
+</div>
+{% endblock %}

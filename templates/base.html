@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ judul }} · CekTTD</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2316213A'/><path d='M6 21c3-8 5-11 6-9s-2 9 1 8 4-9 6-8-1 7 2 7 3-3 5-4' fill='none' stroke='%23E0703A' stroke-width='2.4' stroke-linecap='round'/></svg>">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body data-halaman="{% block halaman %}{% endblock %}" data-n="{{ jumlah_rujukan }}" data-maks="{{ maks_bandingkan }}">
+<header class="kepala">
+  <div class="wadah">
+    <a class="logo" href="/">
+      <span class="logo-ikon"><svg width="22" height="22" viewBox="0 0 32 32"><path d="M4 21c3-8 5-11 6-9s-2 9 1 8 4-9 6-8-1 7 2 7 3-3 6-4" fill="none" stroke="#E0703A" stroke-width="2.6" stroke-linecap="round"/></svg></span>
+      <span>Cek<b>TTD</b></span>
+    </a>
+    <button class="menu-btn" aria-label="Menu">☰</button>
+    <nav class="nav">
+      {% set p = request.path %}
+      <a href="/daftar" class="{{ 'aktif' if p == '/daftar' }}">Daftarkan TTD</a>
+      <a href="/cek" class="{{ 'aktif' if p == '/cek' }}">Cek Keaslian</a>
+      <a href="/bandingkan" class="{{ 'aktif' if p == '/bandingkan' }}">Bandingkan</a>
+      <a href="/database" class="{{ 'aktif' if p == '/database' }}">Database</a>
+      <a href="/riwayat" class="{{ 'aktif' if p == '/riwayat' }}">Riwayat</a>
+      <a href="/evaluasi" class="{{ 'aktif' if p == '/evaluasi' }}">Evaluasi</a>
+      <a href="/model" class="{{ 'aktif' if p == '/model' }}">Model</a>
+    </nav>
+  </div>
+</header>
+<main class="wadah">
+{% block isi %}{% endblock %}
+</main>
+<footer class="kaki">
+  <div class="wadah">CekTTD · verifikasi tanda tangan offline dengan KNN + logika fuzzy + algoritma genetika · Tugas Besar Kecerdasan Buatan.
+    Dataset latih: CEDAR Signature (Srihari dkk., University at Buffalo).
+    Data tanda tangan disimpan di komputer ini saja (folder <code>data/</code>). <a href="/cara-kerja">Cara kerja</a></div>
+</footer>
+</body>
+</html>

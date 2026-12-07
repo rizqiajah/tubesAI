@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block halaman %}cek{% endblock %}
+{% block isi %}
+<div class="judul-hal">
+  <h1>Cek Keaslian Tanda Tangan</h1>
+  <p>Pilih pemiliknya, lalu foto atau unggah tanda tangan yang diragukan. Fiturnya dibandingkan dengan profil (rata-rata {{ jumlah_rujukan }} TTD asli), lalu diputuskan oleh KNN + logika fuzzy.</p>
+</div>
+<div id="isi-cek">
+  <div class="kartu">
+    <h2><span class="no">1</span> Tanda tangan milik siapa?</h2>
+    <label class="field">Profil di database<select id="profil"></select></label>
+    <div class="thumbs" id="thumbs"></div>
+  </div>
+  <div class="kartu">
+    <h2><span class="no">2</span> Tanda tangan yang ingin dicek</h2>
+    <div id="zona"></div>
+    <div class="pemisah">atau tanpa kamera / file</div>
+    <div id="pad"></div>
+    <div class="pratinjau" id="pratinjau" style="margin-top:14px"></div>
+    <div id="galat"></div>
+    <button class="tombol lebar oranye" id="tombol-cek" style="margin-top:14px" disabled>Cek Keaslian</button>
+  </div>
+  <div class="kartu sembunyi" id="hasil"></div>
+</div>
+{% endblock %}

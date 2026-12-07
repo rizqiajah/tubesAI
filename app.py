@@ -1,564 +1,631 @@
 """
 app.py
-Aplikasi web verifikasi tanda tangan (gaya "iLovePDF").
+CekTTD - website verifikasi keaslian tanda tangan offline
+(KNN + logika fuzzy Mamdani + optimasi algoritma genetika).
 
-Alur pengguna:
-  1. Unggah / scan beberapa contoh tanda tangan ASLI miliknya (referensi),
-     ATAU pilih salah satu orang dari folder dataset/.
-  2. Unggah / scan tanda tangan yang ingin diperiksa,
-     ATAU pilih gambar langsung dari folder dataset/.
-  3. Sistem membentuk profil referensi, lalu memakai model yang sudah dilatih
-     (KNN + GA + fuzzy) untuk memutuskan TERIMA / PERIKSA MANUAL / TOLAK.
-  4. Foto yang diunggah dan hasilnya disimpan ke database SQLite
-     (data/tanda_tangan.db), dan bisa dilihat lagi di bagian Riwayat.
+Menu: Beranda, Daftarkan TTD, Cek Keaslian, Bandingkan, Database, Riwayat, Evaluasi,
+Model, Cara Kerja. Mesin verifikasi ada di mesin_ki.py (memakai fitur.py, fuzzy_ttd.py,
+dan output/model.pkl hasil `python latih.py`), penyimpanan di database.py.
 
 Jalankan:
   python latih.py        (sekali saja, untuk membuat output/model.pkl)
-  python app.py
-Lalu buka http://localhost:5000  (browser terbuka otomatis)
+  python app.py          (browser terbuka otomatis di http://localhost:5000)
 """
 
-import base64
-import hashlib
-import mimetypes
-import pickle
+import csv
+import json
+import os
+import shutil
 import threading
+import time
 import traceback
 import webbrowser
-from pathlib import Path
+
+from functools import wraps
 
 import cv2
-import numpy as np
-import pandas as pd
-from flask import Flask, Response, abort, jsonify, request, send_file
+from flask import (Flask, abort, g, jsonify, render_template, request, send_file, send_from_directory,
+                   session)
 from werkzeug.exceptions import HTTPException
+from werkzeug.security import check_password_hash, generate_password_hash
 
 import database
-from fitur import NAMA_FITUR, baca_citra, ekstraksi_fitur_citra, preprocessing
-from fuzzy_ttd import hitung_kecurigaan, keputusan
+import fuzzy_ttd as FZ
+import mesin_ki as M
 
-BASE = Path(__file__).resolve().parent
-PATH_MODEL = BASE / "output" / "model.pkl"
-PATH_SELISIH = BASE / "output" / "selisih.csv"     # data latih KNN beserta asal-usulnya
-PATH_HALAMAN = BASE / "templates" / "index.html"
-FOLDER_DATASET = (BASE / "dataset").resolve()
-EKSTENSI = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff"}
-
-PORT = 5000
-MIN_REFERENSI = 3
-MAKS_REFERENSI = 10
-SISI_MAKS = 1200          # foto kamera diperkecil supaya sisi terpanjang <= ini (piksel)
-BATAS_TINTA = 170         # jika tidak ada piksel lebih gelap dari ini, dianggap tidak ada tinta
-LABEL_ASLI = 0            # sama dengan latih.py
+DATA = database.FOLDER_DATA
+JUMLAH_RUJUKAN = M.JUMLAH_REFERENSI
+MAKS_RUJUKAN_BANDINGKAN = 10
+KEPUTUSAN = ("TERIMA", "PERIKSA MANUAL", "TOLAK")
+GRAFIK_OUTPUT = {"grafik_ga.png", "grafik_fuzzy.png", "confusion_matrix.png"}
+PORT = int(os.environ.get("PORT", 5000))
 
 app = Flask(__name__)
-app.config["MAX_CONTENT_LENGTH"] = 40 * 1024 * 1024  # batas total unggahan 40 MB
-
-_model = None
+app.config["MAX_CONTENT_LENGTH"] = 60 * 1024 * 1024   # beberapa foto ponsel sekaligus
 
 
-def muat_model():
-    global _model
-    if _model is None:
-        if not PATH_MODEL.exists():
-            raise FileNotFoundError("Model belum ada. Jalankan dulu: python latih.py")
-        with open(PATH_MODEL, "rb") as f:
-            _model = pickle.load(f)
-    return _model
+# ------------------------------------------------------------------ database
+def db():
+    if "db" not in g:
+        g.db = database.buka()
+    return g.db
 
 
-# ---------------------------------------------------------------------------
-# Pengolahan hasil scan / foto
-# ---------------------------------------------------------------------------
-def bersihkan_scan(gray):
-    """
-    Membuat foto kamera mirip hasil scanner:
-      - diperkecil jika terlalu besar,
-      - bayangan dan pencahayaan tidak rata dihilangkan
-        (citra dibagi dengan perkiraan latar kertas),
-      - kontras dinormalisasi sehingga kertas putih dan tinta gelap.
-    Untuk citra yang sudah bersih (hasil scanner) perubahannya sangat kecil.
-    """
-    h, w = gray.shape
-    skala = SISI_MAKS / max(h, w)
-    if skala < 1:
-        gray = cv2.resize(gray, (int(w * skala), int(h * skala)), interpolation=cv2.INTER_AREA)
-
-    # Dilasi besar menghapus goresan tinta yang tipis -> tersisa latar kertas saja
-    ukuran = max(15, (min(gray.shape) // 20) | 1)
-    latar = cv2.dilate(gray, np.ones((ukuran, ukuran), np.uint8))
-    latar = cv2.medianBlur(latar, 21)
-    bersih = cv2.divide(gray, latar, scale=255)
-
-    # Kertas kosong: tidak ada piksel yang benar-benar gelap. Tanpa cek ini,
-    # normalisasi di bawah akan memperbesar noise kertas menjadi "tinta".
-    if cv2.medianBlur(bersih, 3).min() > BATAS_TINTA:
-        raise ValueError("kosong")
-    return cv2.normalize(bersih, None, 0, 255, cv2.NORM_MINMAX)
+@app.teardown_appcontext
+def tutup_db(_):
+    conn = g.pop("db", None)
+    if conn is not None:
+        conn.close()
 
 
-def ke_base64_png(citra):
-    ok, buf = cv2.imencode(".png", citra)
-    return "data:image/png;base64," + base64.b64encode(buf).decode() if ok else None
+def gagal(pesan, kode=400):
+    return jsonify({"galat": pesan}), kode
 
 
-def olah_citra(gray):
-    """Citra grayscale -> (vektor 25 fitur, citra biner hasil preprocessing 300x150)."""
-    return ekstraksi_fitur_citra(gray), preprocessing(gray)[1]
+# ------------------------------------------------------------------ kata sandi halaman Database
+PANJANG_MIN_SANDI = 6
 
 
-def gambar_biner(biner):
-    """Citra biner (tinta = 255) -> PNG base64 dengan tinta hitam di atas putih."""
-    return ke_base64_png(255 - biner)
+def sudah_masuk():
+    return session.get("admin_database") is True
 
 
-def gambar_tumpang_tindih(biner_asli, biner_uji):
-    """
-    Menumpuk dua tanda tangan (sudah di-crop & diseragamkan ukurannya):
-    hijau = hanya ada di tanda tangan asli, merah = hanya ada di tanda tangan
-    yang diperiksa, hitam = goresan yang sama-sama ada.
-    """
-    a, u = biner_asli > 0, biner_uji > 0
-    img = np.full((*a.shape, 3), 255, np.uint8)
-    img[a & ~u] = (85, 157, 31)      # BGR hijau
-    img[u & ~a] = (45, 50, 229)      # BGR merah
-    img[a & u] = (59, 51, 51)        # BGR hampir hitam
-    return ke_base64_png(img)
+def dari_laptop_ini():
+    """Kata sandi pertama hanya boleh dibuat dari komputer server, bukan dari HP / komputer lain."""
+    return request.remote_addr in ("127.0.0.1", "::1")
 
 
+def perlu_sandi(fungsi):
+    """Penanda untuk API yang mengubah database profil: wajib sudah memasukkan kata sandi."""
+    @wraps(fungsi)
+    def bungkus(*args, **kwargs):
+        if not sudah_masuk():
+            return gagal("Masukkan kata sandi Database terlebih dahulu (menu Database).", 401)
+        return fungsi(*args, **kwargs)
+    return bungkus
+
+
+# ------------------------------------------------------------------ unggahan
 class Unggahan:
-    """File yang diunggah, dibaca SEKALI ke memori agar bisa diproses dan disimpan ke database."""
+    """File gambar yang diunggah: dibaca sekali, dikenali asalnya (dataset/ atau bukan),
+    lalu diubah menjadi citra grayscale siap diproses."""
 
-    def __init__(self, file_storage):
-        self.nama = file_storage.filename or "tanpa_nama.png"
-        self.isi = file_storage.read()
-        mime = file_storage.mimetype or ""
-        self.tipe = (mime if mime.startswith("image/")
-                     else mimetypes.guess_type(self.nama)[0] or "application/octet-stream")
-        # Jika isi file sama persis dengan salah satu gambar di dataset/, kenali asalnya
-        # (mis. "orang_02/asli/01.png") supaya label sebenarnya bisa ditampilkan.
-        self.dataset_rel = indeks_hash_dataset().get(hashlib.sha256(self.isi).hexdigest())
+    def __init__(self, berkas):
+        self.nama = berkas.filename or "tanpa_nama.png"
+        self.data = berkas.read()
+        self.rel = M.kenali_dataset(self.data)        # mis. "orang_07/palsu/01.png" atau None
+        self.citra = M.baca_gambar(self.data)
 
-    def proses(self):
-        """-> (vektor fitur, citra biner). Melempar ValueError dengan pesan yang jelas jika gagal."""
-        gray = cv2.imdecode(np.frombuffer(self.isi, np.uint8), cv2.IMREAD_GRAYSCALE)
-        if gray is None:
-            raise ValueError(f"'{self.nama}' bukan file gambar yang valid")
-        try:
-            # File dari dataset sudah hasil scanner: diproses persis seperti latih.py.
-            # Foto lain (kamera/HP) dibersihkan dulu dari bayangan.
-            if not self.dataset_rel:
-                gray = bersihkan_scan(gray)
-            return olah_citra(gray)
-        except ValueError:
-            raise ValueError(f"Tidak ada goresan tanda tangan yang terdeteksi di '{self.nama}'")
+    @property
+    def sumber(self):
+        return self.rel or self.nama
+
+    @property
+    def ekstensi(self):
+        return ".png" if self.data[:8] == b"\x89PNG\r\n\x1a\n" else ".jpg"
 
 
-# ---------------------------------------------------------------------------
-# Dataset
-# ---------------------------------------------------------------------------
-def isi_dataset():
-    """Daftar orang di folder dataset/ beserta path relatif gambar asli dan palsunya."""
-    hasil = []
-    if not FOLDER_DATASET.exists():
-        return hasil
-    for folder_orang in sorted(p for p in FOLDER_DATASET.iterdir() if p.is_dir()):
-        item = {"nama": folder_orang.name}
-        for jenis in ("asli", "palsu"):
-            folder = folder_orang / jenis
-            item[jenis] = [f"{folder_orang.name}/{jenis}/{p.name}"
-                           for p in sorted(folder.iterdir())
-                           if p.suffix.lower() in EKSTENSI] if folder.exists() else []
-        hasil.append(item)
-    return hasil
+def ambil_unggahan(field):
+    berkas = request.files.get(field)
+    if berkas is None or berkas.filename == "":
+        raise M.GambarTidakValid("Gambar belum dipilih.")
+    return Unggahan(berkas)
 
 
-def path_dataset(rel):
-    """Path relatif (mis. 'orang_07/palsu/01.png') -> path file. Menolak path di luar dataset/."""
-    path = (FOLDER_DATASET / rel).resolve()
-    if (FOLDER_DATASET not in path.parents or path.suffix.lower() not in EKSTENSI
-            or not path.is_file()):
-        raise ValueError(f"Gambar dataset '{rel}' tidak ditemukan")
-    return path
+def simpan_png(rel, citra):
+    path = DATA / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    ok, buf = cv2.imencode(".png", citra)
+    path.write_bytes(buf.tobytes())
 
 
-_indeks_hash = None
+def simpan_bytes(rel, data):
+    path = DATA / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
 
 
-def indeks_hash_dataset():
-    """{sha256 isi file: path relatif} untuk semua gambar di dataset/ (dibuat sekali)."""
-    global _indeks_hash
-    if _indeks_hash is None:
-        _indeks_hash = {}
-        for orang in isi_dataset():
-            for rel in orang["asli"] + orang["palsu"]:
-                isi = (FOLDER_DATASET / rel).read_bytes()
-                _indeks_hash[hashlib.sha256(isi).hexdigest()] = rel
-    return _indeks_hash
+def url_dataset(rel):
+    return "/dataset/" + rel if rel and rel.count("/") == 2 else None
 
 
-def pemilik_dari_referensi(daftar_rel):
-    """
-    Jika SEMUA contoh referensi dikenali sebagai tanda tangan asli milik orang yang sama
-    di dataset, kembalikan nama orang itu. Selain itu None (pemilik tidak diketahui).
-    """
-    if not daftar_rel or not all(daftar_rel):
+# ------------------------------------------------------------------ profil
+def profil_ke_dict(p):
+    rujukan = db().execute("SELECT berkas, sumber FROM rujukan WHERE profil_id=? ORDER BY urutan",
+                           (p["id"],)).fetchall()
+    jumlah_cek = db().execute("SELECT COUNT(*) FROM riwayat WHERE profil_id=?", (p["id"],)).fetchone()[0]
+    return {"id": p["id"], "nama": p["nama"], "keterangan": p["keterangan"] or "", "sumber": p["sumber"],
+            "pemilik_dataset": p["pemilik_dataset"], "konsistensi": p["konsistensi"],
+            "dibuat": p["dibuat"], "jumlah_cek": jumlah_cek,
+            "rujukan": ["/berkas/" + r["berkas"] for r in rujukan],
+            "sumber_rujukan": [r["sumber"] for r in rujukan]}
+
+
+def simpan_profil(nama, keterangan, sumber, daftar, pemilik=None):
+    """daftar = [(citra_gray, bytes_asli atau None, sumber), ...] -> simpan profil + rujukan."""
+    fitur = [M.fitur_normal(c) for c, _, _ in daftar]
+    vektor = M.buat_profil(fitur)
+    conn = db()
+    cur = conn.execute(
+        "INSERT INTO profil(nama, keterangan, sumber, pemilik_dataset, vektor, konsistensi, dibuat) "
+        "VALUES (?,?,?,?,?,?,?)",
+        (nama, keterangan, sumber, pemilik, json.dumps(vektor.tolist()), M.konsistensi(fitur),
+         database.sekarang()))
+    pid = cur.lastrowid
+    for i, ((citra, data, asal), f) in enumerate(zip(daftar, fitur), start=1):
+        rel = f"rujukan/{pid}/ref_{i}.png"
+        simpan_png(rel, M.citra_scan(citra))
+        rel_asli = None
+        if data is not None:
+            rel_asli = f"rujukan/{pid}/foto_{i}" + (".png" if data[:4] == b"\x89PNG" else ".jpg")
+            simpan_bytes(rel_asli, data)
+        conn.execute("INSERT INTO rujukan(profil_id, urutan, berkas, berkas_asli, sumber, fitur) "
+                     "VALUES (?,?,?,?,?,?)", (pid, i, rel, rel_asli, asal, json.dumps(f.tolist())))
+    conn.commit()
+    return pid
+
+
+def simpan_riwayat(hasil, unggahan, scan, profil_id=None, nama_profil=None, jenis="cek", label=None):
+    """Menyimpan satu pengecekan. Gambar uji ikut disimpan jika pengaturan mengizinkan."""
+    conn = db()
+    cur = conn.execute(
+        "INSERT INTO riwayat(profil_id, nama_profil, jenis, waktu, vote_asli, jarak, skor, keputusan, "
+        "detik, sumber_uji, label, label_otomatis) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+        (profil_id, nama_profil, jenis, database.sekarang(), hasil["vote_asli"], hasil["jarak"],
+         hasil["skor"], hasil["keputusan"], hasil["detik"], unggahan.sumber, label, int(label is not None)))
+    rid = cur.lastrowid
+    if database.baca_pengaturan(conn)["simpan_uji"]:
+        rel = f"uji/uji_{rid}.png"
+        simpan_png(rel, scan)
+        rel_asli = None
+        if not unggahan.rel:                       # gambar dataset tidak perlu disalin
+            rel_asli = f"uji/foto_{rid}{unggahan.ekstensi}"
+            simpan_bytes(rel_asli, unggahan.data)
+        conn.execute("UPDATE riwayat SET berkas=?, berkas_asli=? WHERE id=?", (rel, rel_asli, rid))
+    conn.commit()
+    return rid
+
+
+def baca_hasil_ga():
+    path = M.FOLDER_OUTPUT / "hasil_ga.json"
+    if not path.exists():
         return None
-    bagian = [rel.split("/") for rel in daftar_rel]
-    pemilik = {b[0] for b in bagian}
-    if len(pemilik) == 1 and all(b[1] == "asli" for b in bagian):
-        return pemilik.pop()
-    return None
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
 
 
-def proses_dataset(rel):
-    """
-    Gambar dari dataset -> (vektor fitur, citra biner).
-    Tidak memakai bersihkan_scan karena dataset sudah hasil scanner, sehingga
-    perhitungannya identik dengan latih.py dan verifikasi.py.
-    """
-    return olah_citra(baca_citra(path_dataset(rel)))
+def baca_hasil_uji():
+    path = M.FOLDER_OUTPUT / "hasil_uji.csv"
+    if not path.exists():
+        return []
+    with open(path, encoding="utf-8") as f:
+        return list(csv.DictReader(f))
 
 
-# ---------------------------------------------------------------------------
-# Detail KNN (untuk ditampilkan di web)
-# ---------------------------------------------------------------------------
-_info_latih = None
+# ------------------------------------------------------------------ halaman
+HALAMAN = {
+    "/": ("index.html", "Beranda"),
+    "/daftar": ("daftar.html", "Daftarkan TTD Asli"),
+    "/cek": ("cek.html", "Cek Keaslian"),
+    "/bandingkan": ("bandingkan.html", "Bandingkan TTD"),
+    "/database": ("database.html", "Database Profil"),
+    "/riwayat": ("riwayat.html", "Riwayat"),
+    "/evaluasi": ("evaluasi.html", "Evaluasi"),
+    "/model": ("model.html", "Model KNN + GA"),
+    "/cara-kerja": ("cara_kerja.html", "Cara Kerja"),
+}
 
 
-def info_data_latih(model):
-    """
-    Label dan asal-usul setiap data latih KNN.
-    Asal-usul dicari dengan mencocokkan vektor latih ke output/selisih.csv, sehingga
-    setiap tetangga bisa ditampilkan sebagai mis. "orang_08 / palsu / 03.png".
-    """
-    global _info_latih
-    if _info_latih is None:
-        knn = model["knn"]
-        X = knn._fit_X
-        label = ["asli" if c == LABEL_ASLI else "palsu" for c in knn.classes_[knn._y]]
-        asal = [None] * len(X)
-        try:
-            df = pd.read_csv(PATH_SELISIH)
-            S = df[list(model["nama_fitur"])].to_numpy()[:, model["mask"]]
-            for i, v in enumerate(X):
-                d = np.abs(S - v).sum(axis=1)
-                j = int(d.argmin())
-                if d[j] < 1e-9:
-                    asal[i] = {"orang": df.at[j, "orang"], "jenis": df.at[j, "jenis"],
-                               "file": df.at[j, "file"]}
-        except (FileNotFoundError, KeyError):
-            pass  # tanpa selisih.csv, tetangga tetap ditampilkan tanpa asal-usul
-        _info_latih = (label, asal)
-    return _info_latih
+def _konteks_halaman():
+    try:
+        info = M.info_model()
+    except M.ModelBelumAda:
+        info = None
+    return {"jumlah_rujukan": JUMLAH_RUJUKAN, "maks_bandingkan": MAKS_RUJUKAN_BANDINGKAN, "model": info,
+            "himpunan_vote": FZ.HIMPUNAN_VOTE, "himpunan_jarak": FZ.HIMPUNAN_JARAK,
+            "himpunan_curiga": FZ.HIMPUNAN_CURIGA, "aturan": FZ.ATURAN,
+            "batas_terima": FZ.BATAS_TERIMA, "batas_tolak": FZ.BATAS_TOLAK}
 
 
-def detail_knn(model, x, uji_sumber=None):
-    """
-    K tetangga terdekat dari vektor selisih x, beserta jarak, label, dan asal-usulnya.
-    uji_sumber: path dataset gambar uji (jika diketahui), untuk menandai tetangga yang
-    sebenarnya adalah gambar uji itu sendiri (artinya gambar uji ikut menjadi data latih).
-    """
-    knn = model["knn"]
-    jarak, indeks = knn.kneighbors(x, n_neighbors=model["k"])
-    label, asal = info_data_latih(model)
-
-    def sama_dengan_uji(a):
-        return bool(a and uji_sumber and uji_sumber == f"{a['orang']}/{a['jenis']}/{a['file']}")
-
-    tetangga = [{"peringkat": r + 1, "jarak": round(float(d), 6),
-                 "label": label[i], "asal": asal[i], "sama_dengan_uji": sama_dengan_uji(asal[i]),
-                 # nilai vektor selisih data latih ini, untuk contoh perhitungan jarak di web
-                 "vektor": [round(float(v), 6) for v in knn._fit_X[i]]}
-                for r, (d, i) in enumerate(zip(jarak[0], indeks[0]))]
-    jumlah_asli = sum(t["label"] == "asli" for t in tetangga)
-    return {
-        "k": int(model["k"]),
-        "prediksi": "asli" if knn.predict(x)[0] == LABEL_ASLI else "palsu",
-        "jumlah_asli": jumlah_asli,
-        "jumlah_palsu": len(tetangga) - jumlah_asli,
-        "jumlah_data_latih": int(len(knn._fit_X)),
-        "metrik": "euclidean",                       # minkowski dengan p = 2
-        "x": [round(float(v), 6) for v in x[0]],     # vektor selisih tanda tangan uji
-        "tetangga": tetangga,
-    }
+def _buat_halaman(template, judul):
+    def tampil():
+        konteks = _konteks_halaman()
+        if template == "database.html":
+            konteks.update(masuk=sudah_masuk(), ada_sandi=database.ambil_hash_sandi(db()) is not None,
+                           boleh_buat=dari_laptop_ini(), panjang_min_sandi=PANJANG_MIN_SANDI)
+        return render_template(template, judul=judul, **konteks)
+    tampil.__name__ = "hal_" + template.split(".")[0]
+    return tampil
 
 
-def rms(a, b):
-    """Rata-rata selisih fitur (root mean square) antara dua vektor."""
-    return float(np.sqrt(np.mean((np.asarray(a) - np.asarray(b)) ** 2)))
+for _url, (_tpl, _judul) in HALAMAN.items():
+    app.add_url_rule(_url, view_func=_buat_halaman(_tpl, _judul))
 
 
-def perbandingan_contoh(model, contoh, vektor_uji, biner_uji):
-    """
-    Membandingkan tanda tangan uji dengan SETIAP contoh asli (fitur hasil GA, ternormalisasi).
-    contoh: list (nama, vektor_ternormalisasi, citra_biner)
-    Juga menghitung rata-rata jarak antar sesama contoh asli sebagai pembanding wajar,
-    dan membuat gambar tumpang tindih dengan contoh asli yang paling mirip.
-    """
-    mask = model["mask"]
-    uji = vektor_uji[mask]
-    per_contoh = sorted(
-        ({"nama": nama, "jarak": round(rms(uji, v[mask]), 4), "gambar": gambar_biner(b),
-          "_biner": b} for nama, v, b in contoh),
-        key=lambda c: c["jarak"])
-    antar = [rms(contoh[i][1][mask], contoh[j][1][mask])
-             for i in range(len(contoh)) for j in range(i + 1, len(contoh))]
-    terdekat = per_contoh[0] if per_contoh else None
-    hasil = {
-        "gambar_uji": gambar_biner(biner_uji),
-        "terdekat": terdekat["nama"] if terdekat else None,
-        "gambar_terdekat": terdekat["gambar"] if terdekat else None,
-        "tumpang_tindih": gambar_tumpang_tindih(terdekat["_biner"], biner_uji) if terdekat else None,
-        "rata_uji_ke_asli": round(float(np.mean([c["jarak"] for c in per_contoh])), 4)
-                            if per_contoh else None,
-        "rata_antar_asli": round(float(np.mean(antar)), 4) if antar else None,
-    }
-    for c in per_contoh:
-        del c["_biner"]
-    hasil["per_contoh"] = per_contoh
-    return hasil
+@app.route("/berkas/<path:rel>")
+def berkas(rel):
+    return send_from_directory(DATA, rel)
 
 
-# ---------------------------------------------------------------------------
-# CORS + penanganan error
-# ---------------------------------------------------------------------------
-@app.after_request
-def izinkan_cors(resp):
-    """
-    Mengizinkan halaman dibuka dari alamat lain (mis. Live Server VS Code di port 5500
-    atau file index.html yang dibuka langsung) tetapi tetap memanggil API di port 5000.
-    """
-    resp.headers["Access-Control-Allow-Origin"] = "*"
-    resp.headers["Access-Control-Allow-Methods"] = "GET, POST, DELETE, OPTIONS"
-    resp.headers["Access-Control-Allow-Headers"] = "Content-Type"
-    return resp
+@app.route("/keluaran/<nama>")
+def keluaran(nama):
+    """Grafik hasil latih.py (output/) untuk halaman Model."""
+    if nama not in GRAFIK_OUTPUT:
+        abort(404)
+    return send_from_directory(M.FOLDER_OUTPUT, nama)
 
 
-@app.errorhandler(HTTPException)
-def error_http(e):
-    """Semua error HTTP dikembalikan sebagai JSON agar frontend bisa menampilkan pesannya."""
-    pesan = {413: "Ukuran file terlalu besar (maks. 40 MB total)",
-             404: "Alamat tidak ditemukan",
-             405: "Metode tidak diizinkan"}.get(e.code, e.description)
-    return jsonify(error=pesan), e.code
+@app.route("/dataset/<path:rel>")
+def gambar_dataset(rel):
+    try:
+        return send_file(M.path_dataset(rel))
+    except M.GambarTidakValid:
+        abort(404)
+
+
+# ------------------------------------------------------------------ penanganan galat
+@app.errorhandler(M.GambarTidakValid)
+def _gambar_tidak_valid(e):
+    return gagal(str(e))
+
+
+@app.errorhandler(M.ModelBelumAda)
+def _model_belum_ada(e):
+    return gagal(str(e), 503)
+
+
+@app.errorhandler(413)
+def _terlalu_besar(_):
+    return gagal("Ukuran file terlalu besar (maks. total 60 MB).", 413)
 
 
 @app.errorhandler(Exception)
-def error_lain(e):
+def _galat_lain(e):
+    if isinstance(e, HTTPException):
+        return e
     traceback.print_exc()
-    return jsonify(error=f"Terjadi kesalahan di server: {e}"), 500
+    return gagal(f"Terjadi kesalahan di server: {e}", 500)
 
 
-# ---------------------------------------------------------------------------
-# Rute
-# ---------------------------------------------------------------------------
-@app.get("/")
-def halaman_utama():
-    return send_file(PATH_HALAMAN)
-
-
-@app.get("/api/config")
-def api_config():
-    """Dipakai frontend untuk memastikan ia terhubung ke server yang benar."""
-    return jsonify(aplikasi="cek-tanda-tangan", min_ref=MIN_REFERENSI, maks_ref=MAKS_REFERENSI)
+# ------------------------------------------------------------------ API umum
+@app.get("/api/ringkasan")
+def api_ringkasan():
+    q = lambda s: db().execute(s).fetchone()[0]
+    info = M.info_model()
+    return jsonify({"profil": q("SELECT COUNT(*) FROM profil"), "cek": q("SELECT COUNT(*) FROM riwayat"),
+                    "berlabel": q("SELECT COUNT(*) FROM riwayat WHERE label IS NOT NULL"),
+                    "orang_dataset": len(M.isi_dataset()),
+                    "k": info["k"], "jumlah_fitur": info["jumlah_fitur"]})
 
 
 @app.get("/api/dataset")
 def api_dataset():
-    """Isi folder dataset + daftar orang yang punya profil referensi di model."""
-    try:
-        terdaftar = sorted(muat_model()["referensi"])
-        pesan_model = None
-    except FileNotFoundError as e:
-        terdaftar, pesan_model = [], str(e)
-    return jsonify(orang=isi_dataset(), terdaftar=terdaftar, pesan_model=pesan_model)
+    """Isi folder dataset/ + 5 citra referensi CEDAR per orang (yang dipakai saat pelatihan)."""
+    referensi = {orang: [M.rel_dari_path(p) for p in paths] for orang, paths in M.referensi_cedar().items()}
+    return jsonify({"orang": M.isi_dataset(), "referensi": referensi})
 
 
-@app.get("/dataset/<path:rel>")
-def gambar_dataset(rel):
-    try:
-        return send_file(path_dataset(rel))
-    except ValueError:
+@app.post("/api/praproses")
+def api_praproses():
+    """Pratinjau 'hasil scan': citra biner 300x150 yang dipakai ekstraksi fitur."""
+    u = ambil_unggahan("gambar")
+    return jsonify({"gambar": M.ke_png_base64(M.citra_scan(u.citra)), "dikenali": u.rel})
+
+
+# ------------------------------------------------------------------ API profil
+@app.get("/api/profil")
+def api_daftar_profil():
+    baris = db().execute("SELECT * FROM profil ORDER BY id DESC").fetchall()
+    return jsonify([profil_ke_dict(p) for p in baris])
+
+
+@app.get("/api/profil/<int:pid>")
+def api_detail_profil(pid):
+    p = db().execute("SELECT * FROM profil WHERE id=?", (pid,)).fetchone()
+    if p is None:
         abort(404)
+    return jsonify(profil_ke_dict(p))
 
 
-@app.post("/api/pratinjau")
-def api_pratinjau():
-    """Menampilkan hasil scan yang sudah dibersihkan, agar pengguna bisa cek sebelum verifikasi."""
-    berkas = request.files.get("gambar")
-    rel = request.form.get("dataset")
-    try:
-        if berkas is not None:
-            unggahan = Unggahan(berkas)
-            pratinjau = gambar_biner(unggahan.proses()[1])
-            dikenali = unggahan.dataset_rel
-        elif rel:
-            pratinjau = gambar_biner(proses_dataset(rel)[1])
-            dikenali = rel
-        else:
-            return jsonify(error="Tidak ada gambar yang dikirim"), 400
-    except ValueError as e:
-        return jsonify(error=str(e)), 400
-    return jsonify(pratinjau=pratinjau, dikenali=dikenali)
-
-
-@app.post("/api/verifikasi")
-def api_verifikasi():
-    try:
-        model = muat_model()
-    except FileNotFoundError as e:
-        return jsonify(error=str(e)), 500
-
-    scaler, mask, knn = model["scaler"], model["mask"], model["knn"]
-    orang = request.form.get("orang") or None      # mode dataset: profil orang dari model
-    unggahan_ref = [Unggahan(f) for f in request.files.getlist("referensi") if f.filename]
-    berkas_uji = request.files.get("uji")
-    unggahan_uji = Unggahan(berkas_uji) if berkas_uji and berkas_uji.filename else None
-    uji_dataset = None if unggahan_uji else (request.form.get("uji_dataset") or None)
-
-    # ---- 1. Profil referensi ----
-    if orang:
-        if orang not in model["referensi"]:
-            return jsonify(error=f"'{orang}' tidak terdaftar di model. "
-                                 f"Jalankan ulang python latih.py"), 400
-        # Profil yang sama dengan verifikasi.py (rata-rata 5 tanda tangan asli saat pelatihan)
-        referensi = model["referensi"][orang]
-        unggahan_ref = []
-        pemilik = orang
-        # Untuk perbandingan: semua tanda tangan asli orang ini di dataset
-        contoh = []
-        for o in isi_dataset():
-            if o["nama"] == orang:
-                for rel in o["asli"]:
-                    f, b = proses_dataset(rel)
-                    contoh.append((rel, scaler.transform([f])[0], b))
-    else:
-        if not (MIN_REFERENSI <= len(unggahan_ref) <= MAKS_REFERENSI):
-            return jsonify(error=f"Unggah {MIN_REFERENSI}-{MAKS_REFERENSI} contoh tanda tangan "
-                                 f"asli (sekarang {len(unggahan_ref)})"), 400
+@app.post("/api/profil")
+def api_buat_profil():
+    nama = (request.form.get("nama") or "").strip()
+    if not nama:
+        return gagal("Nama pemilik tanda tangan wajib diisi.")
+    if request.form.get("izin") != "1":
+        return gagal("Centang persetujuan pemilik tanda tangan terlebih dahulu.")
+    daftar = []
+    for i in range(JUMLAH_RUJUKAN):
         try:
-            hasil_ref = [u.proses() for u in unggahan_ref]
-        except ValueError as e:
-            return jsonify(error=str(e)), 400
-        fitur_ref = scaler.transform(np.array([f for f, _ in hasil_ref]))
-        # Profil referensi pengguna = rata-rata fitur ternormalisasi dari contoh aslinya
-        referensi = fitur_ref.mean(axis=0)
-        pemilik = pemilik_dari_referensi([u.dataset_rel for u in unggahan_ref])
-        contoh = [(u.dataset_rel or u.nama, v, b)
-                  for u, v, (_, b) in zip(unggahan_ref, fitur_ref, hasil_ref)]
-
-    # ---- 2. Tanda tangan uji ----
-    try:
-        if unggahan_uji:
-            fitur_uji, biner_uji = unggahan_uji.proses()
-        elif uji_dataset:
-            fitur_uji, biner_uji = proses_dataset(uji_dataset)
-        else:
-            return jsonify(error="Unggah tanda tangan yang ingin diperiksa"), 400
-    except ValueError as e:
-        return jsonify(error=str(e)), 400
-
-    # ---- 3. Vektor selisih -> KNN -> fuzzy (sama seperti verifikasi.py) ----
-    fitur = scaler.transform([fitur_uji])[0]
-    x = np.abs(fitur - referensi)[mask].reshape(1, -1)
-    vote_asli = float(knn.predict_proba(x)[0][list(knn.classes_).index(0)])
-    jarak = float(np.linalg.norm(x) / np.sqrt(x.shape[1]) / model["skala_jarak"])
-    skor, mu_vote, mu_jarak, aturan = hitung_kecurigaan(vote_asli, jarak, detail=True)
-
-    # Label sebenarnya hanya diketahui jika pemilik referensi DAN asal gambar uji
-    # sama-sama diketahui dari dataset (dipilih dari dataset atau file dataset yang diunggah)
-    uji_sumber = uji_dataset or (unggahan_uji.dataset_rel if unggahan_uji else None)
-    label_sebenarnya = None
-    if pemilik and uji_sumber:
-        pemilik_uji, jenis = uji_sumber.split("/")[:2]
-        label_sebenarnya = jenis if pemilik_uji == pemilik else "palsu"
-
-    # Contoh yang identik dengan gambar uji tidak ikut dibandingkan
-    contoh = [c for c in contoh if c[0] != uji_sumber]
-    nama_terpilih = [n for n, m in zip(NAMA_FITUR, mask) if m]
-
-    hasil = {
-        "mode_referensi": "dataset" if orang else "unggah",
-        "orang": orang,
-        "uji_dataset": uji_dataset,
-        "keputusan": keputusan(skor),
-        "skor": round(skor, 1),
-        "vote_asli": round(vote_asli, 3),
-        "jarak": round(min(jarak, 1.0), 3),
-        "label_sebenarnya": label_sebenarnya,
-    }
-
-    # ---- 4. Simpan ke database (gagal simpan tidak membatalkan hasil verifikasi) ----
-    foto = [("referensi", u.nama, u.tipe, u.isi) for u in unggahan_ref]
-    if unggahan_uji:
-        foto.append(("uji", unggahan_uji.nama, unggahan_uji.tipe, unggahan_uji.isi))
-    try:
-        id_verifikasi = database.simpan_verifikasi(hasil, foto)
-    except Exception:
-        traceback.print_exc()
-        id_verifikasi = None
-
-    return jsonify(
-        **hasil,
-        id_verifikasi=id_verifikasi,
-        jumlah_foto_disimpan=len(foto) if id_verifikasi else 0,
-        k=int(model["k"]),
-        jumlah_fitur=int(mask.sum()),
-        jumlah_referensi=len(unggahan_ref) or None,
-        pemilik_referensi=pemilik,
-        uji_sumber=uji_sumber,
-        knn=detail_knn(model, x, uji_sumber),
-        fitur=[{"nama": n, "referensi": round(float(r), 4), "uji": round(float(u), 4),
-                "selisih": round(float(s), 4)}
-               for n, r, u, s in zip(nama_terpilih, referensi[mask], fitur[mask], x[0])],
-        perbandingan=perbandingan_contoh(model, contoh, fitur, biner_uji),
-        mu_vote={k: round(v, 3) for k, v in mu_vote.items()},
-        mu_jarak={k: round(v, 3) for k, v in mu_jarak.items()},
-        aturan=[{"vote": v, "jarak": j, "curiga": c, "alpha": round(a, 3)}
-                for v, j, c, a in aturan if a > 0],
-        jarak_profil_mentah=round(float(np.linalg.norm(x) / np.sqrt(x.shape[1])), 4),
-        skala_jarak=round(float(model["skala_jarak"]), 4),
-        pratinjau=gambar_biner(biner_uji),
-    )
+            u = ambil_unggahan(f"rujukan{i}")
+            M.fitur_normal(u.citra)          # validasi lebih awal supaya pesan galat menyebut nomornya
+            daftar.append(u)
+        except M.GambarTidakValid as e:
+            return gagal(f"Tanda tangan ke-{i + 1}: {e}")
+    pemilik = M.pemilik_dari_referensi([u.rel for u in daftar])
+    pid = simpan_profil(nama, (request.form.get("keterangan") or "").strip(), "daftar",
+                        [(u.citra, u.data, u.sumber) for u in daftar], pemilik)
+    return jsonify(profil_ke_dict(db().execute("SELECT * FROM profil WHERE id=?", (pid,)).fetchone())), 201
 
 
-# ---------------------------------------------------------------------------
-# Riwayat (database)
-# ---------------------------------------------------------------------------
+@app.post("/api/sandi/buat")
+def api_buat_sandi():
+    """Membuat kata sandi Database untuk pertama kali (hanya dari laptop server)."""
+    if database.ambil_hash_sandi(db()) is not None:
+        return gagal("Kata sandi sudah ada. Masukkan kata sandi untuk membuka Database.")
+    if not dari_laptop_ini():
+        return gagal("Kata sandi pertama hanya bisa dibuat dari laptop yang menjalankan website.", 403)
+    masuk = request.get_json(silent=True) or {}
+    sandi, ulang = masuk.get("sandi") or "", masuk.get("ulang") or ""
+    if len(sandi) < PANJANG_MIN_SANDI:
+        return gagal(f"Kata sandi minimal {PANJANG_MIN_SANDI} karakter.")
+    if sandi != ulang:
+        return gagal("Ulangi kata sandi dengan sama persis.")
+    database.simpan_hash_sandi(db(), generate_password_hash(sandi))
+    session["admin_database"] = True
+    return jsonify({"ok": True})
+
+
+@app.post("/api/sandi/masuk")
+def api_masuk():
+    hash_sandi = database.ambil_hash_sandi(db())
+    if hash_sandi is None:
+        return gagal("Kata sandi belum dibuat.")
+    sandi = (request.get_json(silent=True) or {}).get("sandi") or ""
+    if not check_password_hash(hash_sandi, sandi):
+        time.sleep(1)                      # memperlambat tebak-tebakan kata sandi
+        return gagal("Kata sandi salah.", 401)
+    session["admin_database"] = True
+    return jsonify({"ok": True})
+
+
+@app.post("/api/sandi/keluar")
+def api_keluar():
+    session.pop("admin_database", None)
+    return jsonify({"ok": True})
+
+
+@app.post("/api/sandi/ganti")
+@perlu_sandi
+def api_ganti_sandi():
+    masuk = request.get_json(silent=True) or {}
+    if not check_password_hash(database.ambil_hash_sandi(db()), masuk.get("lama") or ""):
+        time.sleep(1)
+        return gagal("Kata sandi lama salah.", 401)
+    baru = masuk.get("baru") or ""
+    if len(baru) < PANJANG_MIN_SANDI:
+        return gagal(f"Kata sandi baru minimal {PANJANG_MIN_SANDI} karakter.")
+    database.simpan_hash_sandi(db(), generate_password_hash(baru))
+    return jsonify({"ok": True})
+
+
+@app.post("/api/profil/impor-cedar")
+@perlu_sandi
+def api_impor_cedar():
+    """Impor profil contoh CEDAR: 5 citra referensi yang sama dengan saat pelatihan."""
+    ref = M.referensi_cedar()
+    if not ref:
+        return gagal("Folder dataset/ tidak ditemukan. Jalankan konversi_cedar.py terlebih dahulu.")
+    ada = {r["nama"] for r in db().execute("SELECT nama FROM profil WHERE sumber='cedar'").fetchall()}
+    baru = []
+    for orang, paths in ref.items():
+        nama = f"CEDAR {orang}"
+        if nama in ada:
+            continue
+        nomor = ", ".join(sorted(p.stem for p in paths))
+        ket = f"dataset/{orang} - referensi: asli {nomor} (uji dengan citra lain)"
+        simpan_profil(nama, ket, "cedar", [(M.baca_file(p), None, M.rel_dari_path(p)) for p in paths], orang)
+        baru.append(nama)
+    return jsonify({"diimpor": baru, "sudah_ada": len(ada)})
+
+
+@app.delete("/api/profil/<int:pid>")
+@perlu_sandi
+def api_hapus_profil(pid):
+    conn = db()
+    conn.execute("DELETE FROM profil WHERE id=?", (pid,))
+    conn.commit()
+    shutil.rmtree(DATA / "rujukan" / str(pid), ignore_errors=True)
+    return jsonify({"ok": True})
+
+
+# ------------------------------------------------------------------ API cek & bandingkan
+def peringatan_uji(hasil, u, sumber_rujukan):
+    """Peringatan jika pengujian tidak adil (gambar uji = rujukan, atau ikut jadi data latih)."""
+    pesan = []
+    if u.rel and u.rel in sumber_rujukan:
+        pesan.append(f"TTD yang dicek ({u.rel}) adalah salah satu TTD rujukan profil ini, "
+                     "jadi hasilnya terlalu bagus. Uji dengan gambar lain.")
+    if any(t["sama_dengan_uji"] for t in hasil["knn"]["tetangga"]):
+        pesan.append("Gambar yang dicek ternyata ikut menjadi data latih KNN, sehingga KNN menemukan "
+                     "dirinya sendiri. Untuk pengujian yang adil, pakai gambar yang tidak dipakai saat pelatihan.")
+    return pesan
+
+
+@app.post("/api/cek")
+def api_cek():
+    t0 = time.perf_counter()
+    pid = request.form.get("profil_id", type=int)
+    p = db().execute("SELECT * FROM profil WHERE id=?", (pid,)).fetchone()
+    if p is None:
+        return gagal("Pilih profil pemilik tanda tangan terlebih dahulu.")
+    u = ambil_unggahan("gambar")
+    fitur = M.fitur_normal(u.citra)
+    hasil = M.verifikasi(fitur, json.loads(p["vektor"]), u.rel)
+    scan = M.citra_scan(u.citra)
+
+    # Perbandingan dengan tiap TTD rujukan (gambar uji sendiri tidak ikut dibandingkan)
+    rujukan = db().execute("SELECT urutan, berkas, sumber, fitur FROM rujukan WHERE profil_id=? ORDER BY urutan",
+                           (pid,)).fetchall()
+    sumber_rujukan = [r["sumber"] for r in rujukan]
+    contoh = [(r["sumber"] or f"rujukan {r['urutan']}", json.loads(r["fitur"]), M.baca_file(DATA / r["berkas"]))
+              for r in rujukan if not (u.rel and r["sumber"] == u.rel)]
+    hasil["perbandingan"] = M.perbandingan(contoh, fitur, scan)
+    hasil["peringatan"] = peringatan_uji(hasil, u, sumber_rujukan)
+    hasil["label_sebenarnya"] = M.label_dari_dataset(p["pemilik_dataset"], u.rel)
+    hasil["sumber_uji"] = u.sumber
+    hasil["detik"] = time.perf_counter() - t0
+
+    hasil["riwayat_id"] = simpan_riwayat(hasil, u, scan, pid, p["nama"], "cek", hasil["label_sebenarnya"])
+    hasil.update({"uji": M.ke_png_base64(scan), "profil": profil_ke_dict(p)})
+    return jsonify(hasil)
+
+
+@app.post("/api/bandingkan")
+def api_bandingkan():
+    """Tanpa profil di database: profil dibuat dari 1-10 TTD rujukan yang diunggah saat itu juga."""
+    t0 = time.perf_counter()
+    berkas_a = [b for b in request.files.getlist("gambar_a") if b.filename]
+    if not berkas_a:
+        return gagal("Masukkan minimal 1 TTD rujukan (asli).")
+    if len(berkas_a) > MAKS_RUJUKAN_BANDINGKAN:
+        return gagal(f"Maksimal {MAKS_RUJUKAN_BANDINGKAN} TTD rujukan.")
+    rujukan = []
+    for i, b in enumerate(berkas_a, start=1):
+        try:
+            u = Unggahan(b)
+            rujukan.append((u, M.fitur_normal(u.citra), M.citra_scan(u.citra)))
+        except M.GambarTidakValid as e:
+            return gagal(f"TTD rujukan ke-{i}: {e}")
+    ub = ambil_unggahan("gambar_b")
+    fitur_b = M.fitur_normal(ub.citra)
+    scan_b = M.citra_scan(ub.citra)
+    hasil = M.verifikasi(fitur_b, M.buat_profil([f for _, f, _ in rujukan]), ub.rel)
+
+    contoh = [(u.sumber, f, s) for u, f, s in rujukan if not (ub.rel and u.rel == ub.rel)]
+    pemilik = M.pemilik_dari_referensi([u.rel for u, _, _ in rujukan])
+    hasil["perbandingan"] = M.perbandingan(contoh, fitur_b, scan_b)
+    hasil["peringatan"] = peringatan_uji(hasil, ub, [u.rel for u, _, _ in rujukan])
+    hasil["label_sebenarnya"] = M.label_dari_dataset(pemilik, ub.rel)
+    hasil["pemilik_dataset"] = pemilik
+    hasil["sumber_uji"] = ub.sumber
+    hasil["jumlah_rujukan"] = len(rujukan)
+    hasil["detik"] = time.perf_counter() - t0
+
+    nama = f"Bandingkan ({len(rujukan)} TTD rujukan" + (f", {pemilik})" if pemilik else ")")
+    hasil["riwayat_id"] = simpan_riwayat(hasil, ub, scan_b, None, nama, "bandingkan", hasil["label_sebenarnya"])
+    hasil.update({"a": [M.ke_png_base64(s) for _, _, s in rujukan], "uji": M.ke_png_base64(scan_b)})
+    return jsonify(hasil)
+
+
+# ------------------------------------------------------------------ API riwayat & evaluasi
 @app.get("/api/riwayat")
 def api_riwayat():
-    return jsonify(riwayat=database.daftar_riwayat())
+    baris = db().execute("SELECT * FROM riwayat ORDER BY id DESC LIMIT 500").fetchall()
+    return jsonify([{**dict(r),
+                     "berkas": ("/berkas/" + r["berkas"]) if r["berkas"] else None,
+                     "berkas_asli": ("/berkas/" + r["berkas_asli"]) if r["berkas_asli"] else None,
+                     "url_dataset": url_dataset(r["sumber_uji"])} for r in baris])
 
 
-@app.get("/api/foto/<int:foto_id>")
-def api_foto(foto_id):
-    hasil = database.ambil_foto(foto_id)
-    if hasil is None:
-        abort(404)
-    tipe, isi = hasil
-    return Response(isi, mimetype=tipe)
+@app.post("/api/riwayat/<int:rid>/label")
+def api_label(rid):
+    label = (request.get_json(silent=True) or {}).get("label")
+    if label not in ("asli", "palsu", None):
+        return gagal("Label harus 'asli', 'palsu', atau kosong.")
+    db().execute("UPDATE riwayat SET label=?, label_otomatis=0 WHERE id=?", (label, rid))
+    db().commit()
+    return jsonify({"ok": True})
 
 
-@app.delete("/api/riwayat/<int:vid>")
-def api_hapus_riwayat(vid):
-    if not database.hapus_verifikasi(vid):
-        abort(404)
-    return jsonify(ok=True)
+@app.delete("/api/riwayat/<int:rid>")
+def api_hapus_riwayat(rid):
+    r = db().execute("SELECT berkas, berkas_asli FROM riwayat WHERE id=?", (rid,)).fetchone()
+    for kolom in ("berkas", "berkas_asli"):
+        if r and r[kolom]:
+            try:
+                os.remove(DATA / r[kolom])
+            except OSError:
+                pass
+    db().execute("DELETE FROM riwayat WHERE id=?", (rid,))
+    db().commit()
+    return jsonify({"ok": True})
+
+
+def hitung_evaluasi(baris):
+    """Evaluasi 3 keputusan dari riwayat berlabel.
+    FAR = palsu yang DITERIMA, FRR = asli yang DITOLAK, PERIKSA MANUAL dihitung terpisah."""
+    asli = [r for r in baris if r["label"] == "asli"]
+    palsu = [r for r in baris if r["label"] == "palsu"]
+    matriks = {lbl: {k: sum(r["keputusan"] == k for r in grup) for k in KEPUTUSAN}
+               for lbl, grup in (("asli", asli), ("palsu", palsu))}
+    n = len(asli) + len(palsu)
+    pct = lambda a, b: 100.0 * a / b if b else 0.0
+    benar_tegas = matriks["asli"]["TERIMA"] + matriks["palsu"]["TOLAK"]
+    tegas = n - matriks["asli"]["PERIKSA MANUAL"] - matriks["palsu"]["PERIKSA MANUAL"]
+
+    # kurva FAR/FRR bila skor kecurigaan dipotong dengan satu ambang t (terima jika skor < t)
+    ambang = list(range(0, 101))
+    s_asli = [r["skor"] for r in asli]
+    s_palsu = [r["skor"] for r in palsu]
+    far = [pct(sum(s < t for s in s_palsu), len(s_palsu)) for t in ambang]
+    frr = [pct(sum(s >= t for s in s_asli), len(s_asli)) for t in ambang]
+    i_eer = min(range(len(ambang)), key=lambda i: (abs(far[i] - frr[i]), i))
+    return {
+        "cukup": True, "jumlah_asli": len(asli), "jumlah_palsu": len(palsu), "matriks": matriks,
+        "far": pct(matriks["palsu"]["TERIMA"], len(palsu)),
+        "frr": pct(matriks["asli"]["TOLAK"], len(asli)),
+        "periksa": pct(matriks["asli"]["PERIKSA MANUAL"] + matriks["palsu"]["PERIKSA MANUAL"], n),
+        "akurasi_tegas": pct(benar_tegas, tegas), "jumlah_tegas": tegas,
+        # PERIKSA MANUAL dianggap ditolak (sikap paling hati-hati)
+        "akurasi_ketat": pct(matriks["asli"]["TERIMA"] + matriks["palsu"]["TOLAK"]
+                             + matriks["palsu"]["PERIKSA MANUAL"], n),
+        "kurva": {"ambang": ambang, "far": far, "frr": frr},
+        "eer": (far[i_eer] + frr[i_eer]) / 2, "ambang_eer": ambang[i_eer],
+        "rata_detik": sum(r["detik"] or 0 for r in baris) / n,
+        "batas_terima": FZ.BATAS_TERIMA, "batas_tolak": FZ.BATAS_TOLAK,
+    }
+
+
+@app.get("/api/evaluasi")
+def api_evaluasi():
+    baris = db().execute("SELECT skor, keputusan, label, detik FROM riwayat WHERE label IS NOT NULL").fetchall()
+    n_asli = sum(r["label"] == "asli" for r in baris)
+    n_palsu = sum(r["label"] == "palsu" for r in baris)
+    if not n_asli or not n_palsu:
+        return jsonify({"cukup": False, "jumlah_asli": n_asli, "jumlah_palsu": n_palsu})
+    return jsonify(hitung_evaluasi(baris))
+
+
+@app.get("/api/model")
+def api_model():
+    ga = baca_hasil_ga()
+    uji = baca_hasil_uji()
+    rekap = {lbl: {k: sum(r["label_asli"] == lbl and r["keputusan"] == k for r in uji) for k in KEPUTUSAN}
+             for lbl in ("asli", "palsu")}
+    knn_benar = sum(r["label_asli"] == r["prediksi_knn"] for r in uji)
+    return jsonify({"info": M.info_model(), "ga": ga, "uji": uji, "rekap_fuzzy": rekap,
+                    "akurasi_uji": (knn_benar / len(uji)) if uji else None,
+                    "palsu_lolos_knn": sum(r["label_asli"] == "palsu" and r["prediksi_knn"] == "asli" for r in uji),
+                    "palsu_lolos_fuzzy": rekap["palsu"]["TERIMA"],
+                    "grafik": sorted(n for n in GRAFIK_OUTPUT if (M.FOLDER_OUTPUT / n).exists())})
+
+
+@app.route("/api/pengaturan", methods=["GET", "POST"])
+def api_pengaturan():
+    if request.method == "POST":
+        masuk = request.get_json(silent=True) or {}
+        database.ubah_pengaturan(db(), masuk.get("simpan_uji", True))
+    return jsonify(database.baca_pengaturan(db()))
 
 
 database.inisialisasi()
+app.secret_key = database.kunci_rahasia()     # untuk cookie sesi login Database
 
 if __name__ == "__main__":
     alamat = f"http://localhost:{PORT}"
     print("=" * 60)
-    print(f"  Aplikasi berjalan. Buka di browser: {alamat}")
+    print(f"  CekTTD berjalan. Buka di browser: {alamat}")
     print(f"  Dari HP (Wi-Fi sama): http://<IP-laptop>:{PORT}")
     print(f"  Database: {database.PATH_DB}")
-    if not PATH_MODEL.exists():
-        print("  PERINGATAN: model belum ada, jalankan dulu: python latih.py")
+    try:
+        info = M.info_model()
+        print(f"  Model dimuat: K = {info['k']}, {info['jumlah_fitur']} fitur pilihan GA")
+    except M.ModelBelumAda as e:
+        print("  PERINGATAN:", e)
     print("  Tekan Ctrl+C untuk berhenti.")
     print("=" * 60)
-    threading.Timer(1.5, lambda: webbrowser.open(alamat)).start()
-    # host="0.0.0.0" agar bisa dibuka dari HP di jaringan Wi-Fi yang sama
+    if os.environ.get("BUKA_BROWSER", "1") == "1":
+        threading.Timer(1.5, lambda: webbrowser.open(alamat)).start()
+    # host="0.0.0.0" supaya bisa dibuka dari ponsel di Wi-Fi yang sama (http://IP-laptop:5000)
     app.run(host="0.0.0.0", port=PORT, debug=False)

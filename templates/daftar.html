@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block halaman %}daftar{% endblock %}
+{% block isi %}
+<div class="judul-hal">
+  <h1>Daftarkan Tanda Tangan Asli</h1>
+  <p>Masukkan {{ jumlah_rujukan }} tanda tangan asli dari orang yang sama. Dari kelimanya diambil 25 fitur bentuk, lalu rata-ratanya disimpan sebagai <b>profil</b> orang itu. Model KNN tidak perlu dilatih ulang.</p>
+</div>
+
+<form id="form-daftar" autocomplete="off">
+  <div class="kartu">
+    <h2><span class="no">1</span> Identitas pemilik</h2>
+    <div class="dua-kolom">
+      <label class="field">Nama pemilik tanda tangan *<input name="nama" required maxlength="80" placeholder="mis. Responden 01"></label>
+      <label class="field">Keterangan (opsional)<input name="keterangan" maxlength="120" placeholder="mis. NIM / kelas / kode responden"></label>
+    </div>
+  </div>
+
+  <div class="kartu">
+    <h2><span class="no">2</span> {{ jumlah_rujukan }} tanda tangan asli</h2>
+    <div id="zona"></div>
+    <div class="pemisah">atau tanpa kamera / file</div>
+    <div id="pad"></div>
+    <p style="margin:16px 0 4px;font-weight:600" id="hitung"></p>
+    <div class="progres"><div id="progres" style="width:0"></div></div>
+    <div class="slot-grid" id="slot-grid"></div>
+    <div id="galat"></div>
+    <p class="catatan" style="margin-top:14px"><b>Tanda tangan langsung:</b> tulis di kotak, tekan <i>Masukkan ke slot</i>, ulangi 5 kali. Jika profil dibuat dengan cara ini, TTD yang dicek nanti sebaiknya juga ditulis langsung (bukan foto kertas), karena coretan di layar berbeda dengan tinta pulpen.<br><b>Tips scan:</b> tanda tangan di kertas putih polos dengan pulpen hitam/biru tua, cahaya merata, kamera tegak lurus, dan tanda tangan mengisi bingkai. Gambar di slot adalah <i>hasil scan</i> (sudah dibersihkan, dipotong, dan diseragamkan 300×150).</p>
+  </div>
+
+  <div class="kartu">
+    <h2><span class="no">3</span> Simpan</h2>
+    <label class="centang"><input type="checkbox" id="izin"> Pemilik tanda tangan sudah memberi izin tanda tangannya disimpan dan dipakai untuk keperluan tugas ini.</label>
+    <button class="tombol lebar" id="simpan" type="submit" disabled>Simpan ke database</button>
+  </div>
+</form>
+<div id="sukses" class="kartu sembunyi"></div>
+{% endblock %}
