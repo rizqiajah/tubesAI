@@ -220,7 +220,7 @@ HALAMAN = {
     "/database": ("database.html", "Database Profil"),
     "/riwayat": ("riwayat.html", "Riwayat"),
     "/evaluasi": ("evaluasi.html", "Evaluasi"),
-    "/model": ("model.html", "Model KNN + GA"),
+    "/model": ("model.html", "Model"),
     "/cara-kerja": ("cara_kerja.html", "Cara Kerja"),
 }
 

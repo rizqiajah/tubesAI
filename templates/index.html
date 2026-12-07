@@ -2,7 +2,7 @@
 {% block halaman %}index{% endblock %}
 {% block isi %}
 <section class="hero">
-  <h1>Cek keaslian tanda tangan<br>dengan KNN, logika fuzzy, dan algoritma genetika</h1>
+  <h1>Cek Keaslian Tanda Tangan</h1>
   <p>Daftarkan {{ jumlah_rujukan }} tanda tangan asli seseorang, lalu foto atau unggah tanda tangan yang diragukan. Sistem memberi skor kecurigaan 0–100 dan keputusan <b>TERIMA</b>, <b>PERIKSA MANUAL</b>, atau <b>TOLAK</b>.</p>
 </section>
 
@@ -20,7 +20,7 @@
     <span class="lencana">UTAMA</span>
     <span class="ikon" style="background:#E0703A"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></span>
     <h3>Cek Keaslian TTD</h3>
-    <p>Pilih pemiliknya, unggah TTD yang diragukan, dan lihat langkah KNN → fuzzy → keputusan.</p>
+    <p>Pilih pemiliknya, unggah TTD yang diragukan, dan lihat hasil beserta langkah-langkahnya.</p>
   </a>
   <a class="alat" href="/bandingkan">
     <span class="ikon" style="background:#16213A"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="7" height="12" rx="1.5"/><rect x="14" y="6" width="7" height="12" rx="1.5"/></svg></span>
@@ -44,13 +44,13 @@
   </a>
   <a class="alat" href="/model">
     <span class="ikon" style="background:#5A6375"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h6"/><circle cx="18" cy="16" r="3"/></svg></span>
-    <h3>Model KNN + GA</h3>
-    <p>Fitur dan nilai K pilihan algoritma genetika, grafik pelatihan, dan hasil data uji.</p>
+    <h3>Model</h3>
+    <p>Detail model hasil pelatihan, grafik, dan hasil data uji.</p>
   </a>
   <a class="alat" href="/cara-kerja">
     <span class="ikon" style="background:#2A7FA8"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></span>
     <h3>Cara Kerja</h3>
-    <p>Penjelasan preprocessing, 25 fitur, vektor selisih, KNN, fuzzy Mamdani, dan GA.</p>
+    <p>Penjelasan metode yang dipakai: KNN, logika fuzzy, dan algoritma genetika.</p>
   </a>
 </section>
 
@@ -59,13 +59,13 @@
   <div class="stat"><div class="angka" id="st-cek">–</div><div class="ket">Total pengecekan</div></div>
   <div class="stat"><div class="angka" id="st-label">–</div><div class="ket">Pengecekan berlabel (untuk evaluasi)</div></div>
   <div class="stat"><div class="angka" id="st-dataset">–</div><div class="ket">Orang di folder dataset (CEDAR)</div></div>
-  <div class="stat"><div class="angka" id="st-model">–</div><div class="ket">Model: nilai K dan jumlah fitur hasil GA</div></div>
+  <div class="stat"><div class="angka" id="st-model">–</div><div class="ket">Model: nilai K dan jumlah fitur</div></div>
 </section>
 
 <h2 style="color:var(--navy)">Cara pakai</h2>
 <section class="langkah">
   <div><b>1</b><h3 style="margin:4px 0">Daftarkan</h3>Scan {{ jumlah_rujukan }} TTD asli pemilik, atau impor profil contoh CEDAR di menu <a href="/database">Database</a>.</div>
   <div><b>2</b><h3 style="margin:4px 0">Foto TTD uji</h3>Ambil foto, unggah, tulis langsung, atau pilih dari dataset TTD yang ingin dicek, lalu pilih nama pemiliknya.</div>
-  <div><b>3</b><h3 style="margin:4px 0">Lihat hasil</h3>KNN memberi vote dan jarak, fuzzy mengubahnya jadi skor kecurigaan dan keputusan.</div>
+  <div><b>3</b><h3 style="margin:4px 0">Lihat hasil</h3>Sistem memberi skor kecurigaan 0–100 dan keputusan TERIMA, PERIKSA MANUAL, atau TOLAK.</div>
 </section>
 {% endblock %}
