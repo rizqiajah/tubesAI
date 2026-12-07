@@ -3,106 +3,167 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cek Tanda Tangan</title>
+<title>CekTTD · Verifikasi Tanda Tangan</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2316213A'/><path d='M6 21c3-8 5-11 6-9s-2 9 1 8 4-9 6-8-1 7 2 7 3-3 5-4' fill='none' stroke='%23E0703A' stroke-width='2.4' stroke-linecap='round'/></svg>">
 <style>
   :root {
-    --merah: #e5322d; --merah-tua: #c4211c; --teks: #33333b; --abu: #707078;
-    --garis: #e3e3e8; --latar: #f4f4f7; --hijau: #1f9d55; --kuning: #d08b00;
+    --navy: #16213A; --kertas: #F8F6F1; --putih: #fff; --biru: #2F5BC4; --biru-muda: #E8EEFB;
+    --oranye: #E0703A; --hijau: #1E8E5A; --hijau-muda: #E3F4EB; --merah: #C7372F; --merah-muda: #FBE7E5;
+    --kuning: #B7791F; --kuning-muda: #FDF3DC;
+    --teks: #1C2333; --abu: #5A6375; --garis: #E3E0D8; --latar: #F3F4F7;
+    --bayang: 0 1px 2px rgba(22,33,58,.06), 0 8px 24px rgba(22,33,58,.06);
+    --r: 14px; font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; color: var(--teks); background: var(--latar); }
-  header { background: #fff; border-bottom: 1px solid var(--garis); padding: 14px 24px; display: flex; align-items: center; gap: 10px; }
-  header .logo { width: 30px; height: 30px; border-radius: 8px; background: var(--merah); color: #fff; display: grid; place-items: center; font-weight: 700; }
-  header b { font-size: 18px; }
-  header .status { margin-left: auto; font-size: 13px; color: var(--abu); display: flex; align-items: center; gap: 6px; }
-  header .status i { width: 9px; height: 9px; border-radius: 50%; background: #bbb; display: inline-block; }
-  header .status.ok i { background: var(--hijau); }
-  header .status.gagal i { background: var(--merah); }
-  main { max-width: 980px; margin: 0 auto; padding: 32px 20px 60px; }
-  h1 { text-align: center; font-size: 34px; margin: 0 0 8px; }
-  .sub { text-align: center; color: var(--abu); margin: 0 0 24px; font-size: 17px; }
+  body { margin: 0; background: var(--kertas); color: var(--teks); line-height: 1.5; }
+  a { color: var(--biru); text-decoration: none; }
+  a:hover { text-decoration: underline; }
   code { background: var(--latar); padding: 1px 5px; border-radius: 4px; font-size: 90%; }
+  .wadah { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+  .sembunyi { display: none !important; }
 
-  .langkah { background: #fff; border-radius: 14px; box-shadow: 0 2px 10px rgba(0,0,0,.05); padding: 22px; margin-bottom: 20px; }
-  .langkah h2 { margin: 0 0 4px; font-size: 19px; display: flex; align-items: center; gap: 10px; }
-  .langkah h2 .no { background: var(--merah); color: #fff; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; }
-  .langkah p.ket { margin: 0 0 16px 38px; color: var(--abu); font-size: 14px; }
+  /* ---------- header ---------- */
+  .kepala { background: var(--putih); border-bottom: 1px solid var(--garis); position: sticky; top: 0; z-index: 20; }
+  .kepala .wadah { display: flex; align-items: center; gap: 20px; height: 64px; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; color: var(--navy); letter-spacing: -.3px; }
+  .logo:hover { text-decoration: none; }
+  .logo b { color: var(--oranye); }
+  .logo-ikon { width: 34px; height: 34px; border-radius: 9px; background: var(--navy); display: grid; place-items: center; }
+  .nav { display: flex; gap: 4px; flex-wrap: wrap; margin-left: auto; }
+  .nav a { color: var(--abu); font-weight: 600; font-size: 14px; padding: 8px 12px; border-radius: 8px; }
+  .nav a:hover, .nav a.aktif { background: var(--biru-muda); color: var(--biru); text-decoration: none; }
+  .status { font-size: 12px; color: var(--abu); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .status i { width: 9px; height: 9px; border-radius: 50%; background: #bbb; display: inline-block; }
+  .status.ok i { background: var(--hijau); }
+  .status.gagal i { background: var(--merah); }
+  .menu-btn { display: none; margin-left: auto; background: none; border: 1px solid var(--garis); border-radius: 8px; padding: 6px 10px; font-size: 18px; cursor: pointer; }
+  @media (max-width: 900px) {
+    .menu-btn { display: block; }
+    .status span { display: none; }
+    .nav { display: none; position: absolute; top: 64px; left: 0; right: 0; background: var(--putih); flex-direction: column; padding: 8px 20px 16px; border-bottom: 1px solid var(--garis); }
+    .nav.buka { display: flex; }
+  }
 
-  .drop { border: 2px dashed #cfcfd6; border-radius: 12px; padding: 26px; text-align: center; transition: .15s; }
-  .drop.aktif { border-color: var(--merah); background: #fff5f5; }
+  /* ---------- beranda ---------- */
+  .hero { text-align: center; padding: 56px 0 28px; }
+  .hero h1 { font-size: clamp(28px, 4.4vw, 44px); line-height: 1.15; margin: 0 0 12px; color: var(--navy); letter-spacing: -.8px; }
+  .hero p { font-size: 18px; color: var(--abu); max-width: 700px; margin: 0 auto; }
+  .grid-alat { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; padding: 16px 0 32px; }
+  .alat { background: var(--putih); border: 1px solid var(--garis); border-radius: var(--r); padding: 22px; color: var(--teks);
+          transition: transform .15s, box-shadow .15s, border-color .15s; display: flex; flex-direction: column; gap: 10px; position: relative; }
+  .alat:hover { transform: translateY(-3px); box-shadow: var(--bayang); border-color: #cfd6e6; text-decoration: none; }
+  .alat h3 { margin: 0; font-size: 17px; color: var(--navy); }
+  .alat p { margin: 0; font-size: 14px; color: var(--abu); }
+  .alat .ikon { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; color: #fff; }
+  .alat .label-utama { position: absolute; top: 16px; right: 16px; font-size: 11px; font-weight: 700; background: var(--oranye); color: #fff; border-radius: 99px; padding: 2px 8px; }
+  .alat.utama { border-color: var(--biru); box-shadow: 0 0 0 1px var(--biru) inset; }
+  .statistik { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 0 0 40px; }
+  .stat { background: var(--putih); border: 1px solid var(--garis); border-radius: var(--r); padding: 16px 18px; }
+  .stat .angka { font-size: 28px; font-weight: 800; color: var(--navy); font-variant-numeric: tabular-nums; }
+  .stat .ket { font-size: 13px; color: var(--abu); }
+  .cara-pakai { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin: 8px 0 48px; }
+  .cara-pakai div { background: var(--putih); border-radius: var(--r); padding: 18px; border: 1px solid var(--garis); color: var(--abu); font-size: 14px; }
+  .cara-pakai h3 { margin: 4px 0; color: var(--navy); font-size: 16px; }
+  .cara-pakai b.n { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--navy); color: #fff; margin-bottom: 8px; }
+
+  /* ---------- halaman alat ---------- */
+  .judul-hal { text-align: center; padding: 40px 0 18px; }
+  .judul-hal h1 { margin: 0 0 6px; font-size: clamp(24px, 3.4vw, 34px); color: var(--navy); letter-spacing: -.5px; }
+  .judul-hal p { margin: 0 auto; color: var(--abu); max-width: 660px; }
+  .panel { background: var(--putih); border: 1px solid var(--garis); border-radius: var(--r); padding: 22px; margin-bottom: 18px; }
+  .panel > h2 { font-size: 18px; margin: 0 0 4px; color: var(--navy); display: flex; align-items: center; gap: 10px; }
+  .no { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--biru); color: #fff; font-size: 13px; flex: none; }
+  p.ket { margin: 0 0 14px 36px; color: var(--abu); font-size: 14px; }
+
+  .tab { display: inline-flex; background: var(--latar); border-radius: 10px; padding: 4px; margin: 8px 0 16px 36px; flex-wrap: wrap; }
+  .tab button { padding: 8px 16px; background: transparent; color: var(--abu); border: 0; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; }
+  .tab button.aktif { background: #fff; color: var(--biru); box-shadow: 0 1px 4px rgba(0,0,0,.1); }
+  .panel-dataset label { font-weight: 600; margin-right: 8px; }
+  select { font: inherit; padding: 9px 12px; border: 1px solid #cfd4de; border-radius: 10px; background: #fff; }
+
+  .zona { border: 2px dashed #c9cfdb; border-radius: var(--r); background: #FBFCFE; padding: 28px 18px; text-align: center; transition: .15s; }
+  .zona.aktif { border-color: var(--biru); background: var(--biru-muda); }
+  .zona small { display: block; margin-top: 10px; color: var(--abu); font-size: 13px; }
   .tombol-baris { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
-  .drop small { display: block; margin-top: 10px; color: var(--abu); }
 
-  button { font: inherit; cursor: pointer; border: none; border-radius: 10px; padding: 12px 22px; font-weight: 600; }
-  .btn-utama { background: var(--merah); color: #fff; }
-  .btn-utama:hover { background: var(--merah-tua); }
-  .btn-dua { background: #fff; color: var(--teks); border: 1px solid var(--garis); }
-  .btn-dua:hover { border-color: #b9b9c2; }
-  .btn-kecil { padding: 6px 12px; font-size: 13px; }
-  button:disabled { opacity: .45; cursor: not-allowed; }
+  /* tombol */
+  .tombol, .btn-utama, .btn-dua { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 10px;
+    padding: 10px 18px; font-weight: 700; font-size: 15px; cursor: pointer; font-family: inherit; background: var(--biru); color: #fff; transition: filter .15s; }
+  .tombol:hover, .btn-utama:hover, .btn-dua:hover { filter: brightness(1.06); text-decoration: none; }
+  .btn-dua, .tombol.garis { background: #fff; color: var(--navy); border: 1px solid var(--garis); }
+  .tombol.oranye { background: var(--oranye); }
+  .btn-kecil, .tombol.kecil { padding: 6px 12px; font-size: 13px; border-radius: 8px; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
 
+  /* kartu gambar */
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 16px; }
   .grid.kecil { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
   .grid.kecil img { height: 60px; }
   .kartu { position: relative; border: 1px solid var(--garis); border-radius: 10px; overflow: hidden; background: #fff; }
-  .kartu img { width: 100%; height: 90px; object-fit: contain; background: #fafafa; display: block; }
-  .kartu .info { font-size: 12px; padding: 6px 8px; border-top: 1px solid var(--garis); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kartu img { width: 100%; height: 90px; object-fit: contain; background: #fff; display: block; padding: 4px; }
+  .kartu .info { font-size: 12px; padding: 6px 8px; border-top: 1px solid var(--garis); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--abu); }
   .kartu .info.ok { color: var(--hijau); }
   .kartu .info.gagal { color: var(--merah); white-space: normal; }
-  .kartu .hapus { position: absolute; top: 5px; right: 5px; width: 24px; height: 24px; padding: 0; border-radius: 50%; background: rgba(0,0,0,.6); color: #fff; font-size: 14px; line-height: 24px; }
-  .kartu .tukar { position: absolute; top: 5px; left: 5px; padding: 2px 7px; border-radius: 6px; background: rgba(0,0,0,.6); color: #fff; font-size: 11px; font-weight: 500; }
+  .kartu .hapus { position: absolute; top: 5px; right: 5px; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: rgba(22,33,58,.7); color: #fff; font-size: 14px; line-height: 24px; cursor: pointer; }
+  .kartu .tukar { position: absolute; top: 5px; left: 5px; padding: 2px 7px; border: 0; border-radius: 6px; background: rgba(22,33,58,.7); color: #fff; font-size: 11px; cursor: pointer; }
 
-  .tab { display: inline-flex; background: var(--latar); border-radius: 10px; padding: 4px; margin: 6px 0 16px 38px; flex-wrap: wrap; }
-  .tab button { padding: 8px 16px; background: transparent; color: var(--abu); }
-  .tab button.aktif { background: #fff; color: var(--teks); box-shadow: 0 1px 4px rgba(0,0,0,.1); }
-  .panel-dataset label { font-weight: 600; margin-right: 8px; }
-  select { font: inherit; padding: 9px 12px; border: 1px solid var(--garis); border-radius: 8px; background: #fff; }
-  .info-kecil { color: var(--abu); font-size: 13px; margin-top: 10px; }
+  /* kolom tanda tangan langsung */
+  .pemisah { display: flex; align-items: center; gap: 12px; color: var(--abu); font-size: 13px; margin: 16px 0; }
+  .pemisah::before, .pemisah::after { content: ""; flex: 1; height: 1px; background: var(--garis); }
+  .pad-ttd { border: 2px solid var(--biru-muda); border-radius: var(--r); padding: 14px; background: #FBFCFE; }
+  .pad-judul { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; color: var(--navy); }
+  .pad-judul span { font-size: 13px; color: var(--abu); }
+  .pad-kanvas { position: relative; border: 1px solid #cfd4de; border-radius: 10px; overflow: hidden; background: #fff; }
+  .pad-kanvas canvas { display: block; width: 100%; aspect-ratio: 5 / 2; touch-action: none; cursor: crosshair; }
+  .pad-garis { position: absolute; left: 6%; right: 6%; bottom: 24%; border-bottom: 2px dashed #d5d9e2; pointer-events: none; }
+  .pad-petunjuk { position: absolute; inset: 0; display: grid; place-items: center; color: #b5bcc9; font-size: 20px; pointer-events: none; }
+  .pad-aksi { display: flex; gap: 8px; justify-content: flex-end; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+  .pad-aksi .info { margin-right: auto; font-size: 13px; color: var(--abu); }
 
-  .aksi { text-align: center; margin: 28px 0; }
-  .aksi > button { font-size: 18px; padding: 16px 46px; }
-  .aksi .catatan { color: var(--abu); font-size: 14px; margin-top: 10px; }
-
-  .galat { background: #fff0f0; color: var(--merah-tua); border: 1px solid #f5c2c0; padding: 12px 16px; border-radius: 10px; margin: 14px 0; display: none; text-align: left; }
+  .aksi { margin: 22px 0; }
+  .aksi > button { width: 100%; padding: 15px; font-size: 17px; background: var(--oranye); }
+  .aksi .catatan { color: var(--abu); font-size: 14px; margin-top: 10px; text-align: center; }
+  .galat { background: var(--merah-muda); color: var(--merah); border: 1px solid #f0bdb8; border-radius: 10px; padding: 10px 14px; font-weight: 600; margin: 14px 0; display: none; text-align: left; }
   .galat code { background: #fff; }
 
-  #hasil { display: none; scroll-margin-top: 16px; }
-  .hasil-atas { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
-  .lencana { font-size: 26px; font-weight: 800; padding: 14px 26px; border-radius: 12px; color: #fff; }
-  .lencana.kecil { font-size: 12px; padding: 4px 9px; border-radius: 6px; font-weight: 700; white-space: nowrap; }
-  .lencana.TERIMA { background: var(--hijau); }
-  .lencana.PERIKSA { background: var(--kuning); }
-  .lencana.TOLAK { background: var(--merah); }
-  .hasil-atas .arti { flex: 1; min-width: 220px; color: var(--abu); }
-  .hasil-atas .arti b { color: var(--teks); }
-  .meter { margin: 24px 0 6px; position: relative; height: 14px; border-radius: 7px;
-           background: linear-gradient(90deg, var(--hijau) 0 35%, var(--kuning) 35% 65%, var(--merah) 65% 100%); }
-  .meter .penanda { position: absolute; left: 0; top: -6px; width: 4px; height: 26px; background: var(--teks); border-radius: 2px; transform: translateX(-2px); transition: left 1.4s cubic-bezier(.22,1,.36,1); }
-  .skala { display: flex; justify-content: space-between; font-size: 12px; color: var(--abu); }
-  .skala b { font-size: 18px; color: var(--teks); font-variant-numeric: tabular-nums; }
-  .label-asli { margin-top: 18px; padding: 12px 16px; border-radius: 10px; font-size: 15px; display: none; }
-  .label-asli.benar { background: #e9f7ef; color: #146c3b; }
-  .label-asli.salah { background: #fff0f0; color: var(--merah-tua); }
-  .label-asli.ragu { background: #fff7e6; color: #8a5c00; }
-  @media (max-width: 680px) { h1 { font-size: 26px; } }
+  /* ---------- hasil ---------- */
+  #hasil { display: none; scroll-margin-top: 80px; }
+  .vonis { border-radius: var(--r); padding: 22px; display: flex; gap: 18px; align-items: center; margin-top: 12px; }
+  .vonis.asli { background: var(--hijau-muda); border: 1px solid #b6e0c8; }
+  .vonis.periksa { background: var(--kuning-muda); border: 1px solid #EED49A; }
+  .vonis.palsu { background: var(--merah-muda); border: 1px solid #f0bdb8; }
+  .vonis .lambang { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; color: #fff; flex: none; }
+  .vonis.asli .lambang { background: var(--hijau); } .vonis.periksa .lambang { background: var(--kuning); } .vonis.palsu .lambang { background: var(--merah); }
+  .vonis h2 { margin: 0; font-size: 28px; letter-spacing: -.5px; }
+  .vonis.asli h2 { color: var(--hijau); } .vonis.periksa h2 { color: var(--kuning); } .vonis.palsu h2 { color: var(--merah); }
+  .vonis p { margin: 2px 0 0; color: var(--teks); }
+  .meter-zona { position: relative; height: 16px; border-radius: 99px; display: flex; margin: 40px 0 44px; }
+  .meter-zona > i { display: block; height: 100%; }
+  .meter-zona > i:first-child { border-radius: 99px 0 0 99px; }
+  .meter-zona > i:nth-child(3) { border-radius: 0 99px 99px 0; }
+  .meter-zona .jarum { position: absolute; left: 0; top: -10px; bottom: -10px; width: 3px; background: var(--navy); border-radius: 2px; transform: translateX(-50%); transition: left 1.4s cubic-bezier(.22,1,.36,1); }
+  .meter-zona .jarum span { position: absolute; top: -24px; left: 50%; transform: translateX(-50%); font-size: 14px; font-weight: 800; white-space: nowrap; color: var(--navy); font-variant-numeric: tabular-nums; }
+  .meter-zona .skala { position: absolute; top: 24px; font-size: 11px; color: var(--abu); transform: translateX(-50%); white-space: nowrap; }
+  .meter-zona .skala.awal { transform: none; }
+  .meter-zona .skala.akhir { transform: translateX(-100%); }
+  .label-asli { margin-top: 4px; padding: 12px 16px; border-radius: 10px; font-size: 15px; display: none; }
+  .label-asli.benar { background: var(--hijau-muda); color: var(--hijau); }
+  .label-asli.salah { background: var(--merah-muda); color: var(--merah); }
+  .label-asli.ragu { background: var(--kuning-muda); color: var(--kuning); }
 
-  /* Blok-blok di dalam hasil */
-  .blok { margin-top: 30px; padding-top: 24px; border-top: 1px solid var(--garis); }
+  .blok { margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--garis); }
   .blok:first-child { margin-top: 6px; padding-top: 0; border-top: none; }
-  .judul-blok { font-size: 18px; margin: 0 0 4px; }
+  .judul-blok { font-size: 17px; margin: 0 0 4px; color: var(--navy); }
   .ket-blok { color: var(--abu); font-size: 14px; margin: 0 0 16px; }
 
-  /* Perbandingan asli vs diperiksa */
   .banding-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
   @media (max-width: 720px) { .banding-grid { grid-template-columns: 1fr; } }
   .banding-grid figure { margin: 0; border: 1px solid var(--garis); border-radius: 12px; overflow: hidden; background: #fff; }
   .banding-grid img { width: 100%; aspect-ratio: 2 / 1; object-fit: contain; display: block; background: #fff; padding: 8px; }
-  .banding-grid figcaption { padding: 9px 12px; font-size: 14px; font-weight: 700; border-top: 1px solid var(--garis); }
+  .banding-grid figcaption { padding: 9px 12px; font-size: 14px; font-weight: 700; border-top: 1px solid var(--garis); color: var(--navy); }
   .banding-grid figcaption small { display: block; font-weight: 400; color: var(--abu); font-size: 12px; margin-top: 2px; overflow-wrap: anywhere; }
-  .banding-grid .asli { border-color: #b7e3c8; }
-  .banding-grid .asli figcaption { color: var(--hijau); }
-  .banding-grid .uji { border-color: #f5c2c0; }
-  .banding-grid .uji figcaption { color: var(--merah); }
+  .banding-grid .asli { border-color: #b6e0c8; } .banding-grid .asli figcaption { color: var(--hijau); }
+  .banding-grid .uji { border-color: #f0bdb8; } .banding-grid .uji figcaption { color: var(--merah); }
   .legenda { display: flex; gap: 10px; flex-wrap: wrap; font-weight: 400; color: var(--abu); margin-top: 3px; font-size: 12px; }
   .legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
   .banding-angka { margin-top: 20px; display: grid; gap: 10px; }
@@ -111,89 +172,104 @@
   .baris-angka b { text-align: right; font-variant-numeric: tabular-nums; }
   .baris-angka .bar { height: 14px; border-radius: 7px; }
   .kesimpulan-banding { margin-top: 6px; padding: 10px 14px; border-radius: 10px; font-size: 14px; }
-  .kesimpulan-banding.curiga { background: #fff0f0; color: var(--merah-tua); }
-  .kesimpulan-banding.wajar { background: #e9f7ef; color: #146c3b; }
+  .kesimpulan-banding.curiga { background: var(--merah-muda); color: var(--merah); }
+  .kesimpulan-banding.wajar { background: var(--hijau-muda); color: var(--hijau); }
   .thumbs-judul { font-size: 13px; color: var(--abu); margin: 18px 0 6px; }
   .thumbs { display: flex; gap: 8px; flex-wrap: wrap; }
   .thumbs figure { margin: 0; width: 104px; font-size: 11px; color: var(--abu); text-align: center; }
   .thumbs img { width: 104px; height: 52px; object-fit: contain; border: 1px solid var(--garis); border-radius: 6px; background: #fff; display: block; margin-bottom: 3px; }
   .thumbs figure.terdekat img { border: 2px solid var(--hijau); }
 
-  /* Langkah perhitungan */
+  /* langkah perhitungan */
   .hitung { display: grid; grid-template-columns: 36px 1fr; gap: 14px; margin-top: 26px; }
   .hitung > div { min-width: 0; }
-  .hitung .nomor { width: 34px; height: 34px; border-radius: 50%; background: var(--teks); color: #fff; display: grid; place-items: center; font-weight: 700; }
-  .hitung h4 { margin: 5px 0 6px; font-size: 16px; }
+  .hitung .nomor { width: 32px; height: 32px; border-radius: 50%; background: var(--navy); color: #fff; display: grid; place-items: center; font-weight: 700; }
+  .hitung h4 { margin: 5px 0 6px; font-size: 16px; color: var(--navy); }
   .hitung p { margin: 6px 0; font-size: 14px; color: var(--abu); }
   .hitung p b { color: var(--teks); }
-  .rumus { background: #fbfbfd; border: 1px solid var(--garis); border-left: 4px solid var(--merah); border-radius: 8px; padding: 12px 16px; margin: 10px 0; font-size: 20px; overflow-x: auto; }
+  .rumus { background: #fbfbfd; border: 1px solid var(--garis); border-left: 4px solid var(--biru); border-radius: 8px; padding: 12px 16px; margin: 10px 0; font-size: 20px; overflow-x: auto; }
   .rumus .ket-rumus { display: block; font-size: 12px; color: var(--abu); margin-top: 8px; }
-  .substitusi { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #fbfbfd; border: 1px solid var(--garis); border-radius: 8px; padding: 10px 14px; line-height: 1.75; overflow-x: auto; white-space: pre; margin: 8px 0; }
-  .substitusi .redup { color: #9a9aa3; }
+  .substitusi { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: var(--latar); border-radius: 8px; padding: 10px 14px; line-height: 1.75; overflow-x: auto; white-space: pre; margin: 8px 0; }
   .substitusi .total { font-weight: 700; }
   .hasil-hitung { display: inline-block; margin-top: 6px; padding: 9px 16px; border-radius: 8px; font-weight: 700; font-size: 15px; }
-  .hasil-hitung.asli, .hasil-hitung.TERIMA { background: #e9f7ef; color: #146c3b; }
-  .hasil-hitung.palsu, .hasil-hitung.TOLAK { background: #fff0f0; color: var(--merah-tua); }
-  .hasil-hitung.PERIKSA { background: #fff7e6; color: #8a5c00; }
+  .hasil-hitung.asli, .hasil-hitung.TERIMA { background: var(--hijau-muda); color: var(--hijau); }
+  .hasil-hitung.palsu, .hasil-hitung.TOLAK { background: var(--merah-muda); color: var(--merah); }
+  .hasil-hitung.PERIKSA { background: var(--kuning-muda); color: var(--kuning); }
+  .info-kecil { color: var(--abu); font-size: 13px; margin-top: 10px; }
 
-  /* Riwayat */
-  .riwayat-baris { display: flex; gap: 14px; align-items: center; padding: 12px 0; border-top: 1px solid var(--garis); flex-wrap: wrap; }
-  .riwayat-baris:first-child { border-top: none; }
-  .riwayat-baris .utama { width: 150px; height: 70px; object-fit: contain; background: #fafafa; border: 1px solid var(--garis); border-radius: 8px; }
-  .riwayat-baris .teks { flex: 1; min-width: 200px; font-size: 14px; }
-  .riwayat-baris .teks small { color: var(--abu); display: block; margin-top: 3px; }
-  .riwayat-baris .ref { display: flex; gap: 4px; margin-top: 6px; flex-wrap: wrap; }
-  .riwayat-baris .ref img { width: 56px; height: 30px; object-fit: contain; background: #fafafa; border: 1px solid var(--garis); border-radius: 4px; }
-  .kosong { color: var(--abu); font-size: 14px; text-align: center; padding: 14px; }
-
-  /* Modal kamera */
-  #modal { position: fixed; inset: 0; background: rgba(0,0,0,.85); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 10; padding: 16px; }
-  #modal .bingkai { position: relative; width: min(100%, 860px); }
-  #modal video { width: 100%; border-radius: 12px; display: block; background: #000; }
-  #modal .panduan { position: absolute; left: 8%; right: 8%; top: 25%; bottom: 25%; border: 3px dashed #fff; border-radius: 10px; box-shadow: 0 0 0 9999px rgba(0,0,0,.45); pointer-events: none; }
-  #modal .panduan span { position: absolute; top: -30px; left: 0; right: 0; text-align: center; color: #fff; font-size: 14px; }
-  #modal .tombol-baris { margin-top: 16px; }
-
-  /* Galeri dataset */
-  #galeri { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: center; justify-content: center; z-index: 10; padding: 16px; }
-  #galeri .kotak { background: #fff; border-radius: 14px; width: min(100%, 860px); max-height: 90vh; overflow: auto; padding: 20px; }
-  #galeri .kepala { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-  #galeri h3 { margin: 18px 0 0; font-size: 15px; }
-  #galeri .kartu { cursor: pointer; }
-  #galeri .kartu:hover { border-color: var(--merah); }
-  #galeri .kartu.terpilih { border: 2px solid var(--hijau); }
-  #galeri .kartu.terpilih .info::before { content: "✓ "; color: var(--hijau); font-weight: 700; }
-
-  /* Tabel, chip, bar */
   .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
-  .chip { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #fff; }
-  .chip.asli { background: var(--hijau); }
-  .chip.palsu { background: var(--merah); }
-  .tabel { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
-  .tabel th { text-align: left; color: var(--abu); font-weight: 600; padding: 6px; border-bottom: 2px solid var(--garis); }
-  .tabel td { padding: 6px; border-bottom: 1px solid var(--garis); font-variant-numeric: tabular-nums; }
-  .tabel tr.sama td { background: #fff7e6; }
-  .bar { height: 10px; border-radius: 5px; background: var(--latar); overflow: hidden; }
-  .bar > i { display: block; height: 100%; border-radius: inherit; background: var(--abu); }
+  .chip { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+  .chip.asli { background: var(--hijau-muda); color: var(--hijau); }
+  .chip.palsu { background: var(--merah-muda); color: var(--merah); }
+  .tabel-gulir { overflow-x: auto; }
+  .tabel { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+  .tabel th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .4px; color: var(--abu); padding: 9px 10px; border-bottom: 1px solid var(--garis); }
+  .tabel td { padding: 8px 10px; border-bottom: 1px solid var(--garis); font-variant-numeric: tabular-nums; }
+  .tabel tr.sama td { background: var(--kuning-muda); }
+  .bar { height: 8px; border-radius: 99px; background: #eceef3; overflow: hidden; min-width: 80px; }
+  .bar > i { display: block; height: 100%; border-radius: inherit; background: var(--biru); }
   .bar > i.tinggi { background: var(--merah); }
   .bar > i.rendah { background: var(--hijau); }
   .label-teks.asli { color: var(--hijau); font-weight: 700; }
   .label-teks.palsu { color: var(--merah); font-weight: 700; }
+  .pil { display: inline-block; border-radius: 99px; padding: 2px 10px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .pil.terima { background: var(--hijau-muda); color: var(--hijau); }
+  .pil.periksa { background: var(--kuning-muda); color: var(--kuning); }
+  .pil.tolak { background: var(--merah-muda); color: var(--merah); }
 
-  /* Loader saat memeriksa */
-  .memuat { display: none; text-align: center; padding: 34px 10px 20px; }
+  /* loader */
+  .memuat { display: none; text-align: center; padding: 34px 10px 20px; color: var(--navy); }
   .memuat.aktif { display: block; }
-  .spinner { width: 48px; height: 48px; margin: 0 auto 14px; border: 4px solid var(--garis); border-top-color: var(--merah); border-radius: 50%; animation: putar .8s linear infinite; }
+  .spinner { width: 48px; height: 48px; margin: 0 auto 14px; border: 4px solid var(--garis); border-top-color: var(--biru); border-radius: 50%; animation: putar .8s linear infinite; }
   @keyframes putar { to { transform: rotate(360deg); } }
-  .tahap { list-style: none; padding: 0; margin: 16px auto 0; max-width: 320px; text-align: left; font-size: 14px; color: #b4b4bc; }
+  .tahap { list-style: none; padding: 0; margin: 16px auto 0; max-width: 340px; text-align: left; font-size: 14px; color: #b4b4bc; }
   .tahap li { padding: 4px 0; transition: color .3s; }
   .tahap li::before { content: "○  "; }
   .tahap li.aktif { color: var(--teks); font-weight: 600; }
-  .tahap li.aktif::before { content: "●  "; color: var(--merah); }
+  .tahap li.aktif::before { content: "●  "; color: var(--biru); }
   .tahap li.selesai { color: var(--hijau); }
   .tahap li.selesai::before { content: "✓  "; }
 
-  /* Animasi saat di-scroll */
+  /* riwayat */
+  .riwayat-baris { display: flex; gap: 14px; align-items: center; padding: 14px 0; border-top: 1px solid var(--garis); flex-wrap: wrap; }
+  .riwayat-baris:first-child { border-top: none; }
+  .riwayat-baris .utama { width: 150px; height: 75px; object-fit: contain; background: #fff; border: 1px solid var(--garis); border-radius: 8px; padding: 4px; }
+  .riwayat-baris .teks { flex: 1; min-width: 200px; font-size: 14px; }
+  .riwayat-baris .teks small { color: var(--abu); display: block; margin-top: 3px; }
+  .riwayat-baris .ref { display: flex; gap: 4px; margin-top: 6px; flex-wrap: wrap; }
+  .riwayat-baris .ref img { width: 56px; height: 30px; object-fit: contain; background: #fff; border: 1px solid var(--garis); border-radius: 4px; }
+  .kosong { color: var(--abu); font-size: 14px; text-align: center; padding: 30px; }
+
+  /* cara kerja */
+  .alur { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+  .alur span { background: var(--biru-muda); color: var(--biru); font-weight: 700; border-radius: 8px; padding: 6px 10px; font-size: 13px; }
+  .alur i { color: var(--abu); font-style: normal; }
+  .dua-kolom { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 760px) { .dua-kolom { grid-template-columns: 1fr; } }
+  .dua-kolom .panel h3 { margin: 0 0 8px; color: var(--navy); font-size: 16px; }
+  .dua-kolom .panel p, .dua-kolom .panel li { font-size: 14px; color: var(--abu); }
+
+  /* modal kamera */
+  #modal { position: fixed; inset: 0; background: rgba(10,14,25,.85); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+  #modal .bingkai { position: relative; width: min(100%, 860px); }
+  #modal video { width: 100%; border-radius: 14px; display: block; background: #000; }
+  #modal .panduan { position: absolute; left: 8%; right: 8%; top: 25%; bottom: 25%; border: 3px solid #fff; border-radius: 12px; box-shadow: 0 0 0 9999px rgba(0,0,0,.45); pointer-events: none; }
+  #modal .panduan span { position: absolute; top: -30px; left: 0; right: 0; text-align: center; color: #fff; font-size: 14px; }
+  #modal .tombol-baris { margin-top: 16px; }
+
+  /* galeri dataset */
+  #galeri { position: fixed; inset: 0; background: rgba(10,14,25,.6); display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+  #galeri .kotak { background: #fff; border-radius: var(--r); width: min(100%, 860px); max-height: 90vh; overflow: auto; padding: 20px; }
+  #galeri .kepala-galeri { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; color: var(--navy); }
+  #galeri h3 { margin: 18px 0 0; font-size: 15px; color: var(--navy); }
+  #galeri .kartu { cursor: pointer; }
+  #galeri .kartu:hover { border-color: var(--biru); }
+  #galeri .kartu.terpilih { border: 2px solid var(--hijau); }
+  #galeri .kartu.terpilih .info::before { content: "✓ "; color: var(--hijau); font-weight: 700; }
+
+  .kaki { border-top: 1px solid var(--garis); padding: 22px 0 30px; color: var(--abu); font-size: 13px; margin-top: 40px; }
+
+  /* animasi saat di-scroll */
   .reveal { opacity: 0; transform: translateY(34px); transition: opacity .7s ease, transform .8s cubic-bezier(.22,1,.36,1); }
   .reveal.tampil { opacity: 1; transform: none; }
   .anim-baris { opacity: 0; }
@@ -207,230 +283,361 @@
     .reveal { opacity: 1; transform: none; transition: none; }
     .anim-baris { opacity: 1; }
     .tampil .anim-baris, .tampil .chip, .tampil .bar > i { animation: none; }
-    .meter .penanda { transition: none; }
+    .meter-zona .jarum { transition: none; }
   }
 </style>
 </head>
 <body>
-<header>
-  <div class="logo">✍</div><b>Cek Tanda Tangan</b>
-  <span class="status" id="status-server"><i></i><span>Menghubungkan ke server…</span></span>
+<header class="kepala">
+  <div class="wadah">
+    <a class="logo" href="#beranda">
+      <span class="logo-ikon"><svg width="22" height="22" viewBox="0 0 32 32"><path d="M4 21c3-8 5-11 6-9s-2 9 1 8 4-9 6-8-1 7 2 7 3-3 6-4" fill="none" stroke="#E0703A" stroke-width="2.6" stroke-linecap="round"/></svg></span>
+      <span>Cek<b>TTD</b></span>
+    </a>
+    <button class="menu-btn" id="menu-btn" aria-label="Menu">☰</button>
+    <nav class="nav" id="nav">
+      <a href="#beranda" data-hal="beranda">Beranda</a>
+      <a href="#cek" data-hal="cek">Cek Keaslian</a>
+      <a href="#riwayat" data-hal="riwayat">Riwayat</a>
+      <a href="#cara-kerja" data-hal="cara-kerja">Cara Kerja</a>
+    </nav>
+    <span class="status" id="status-server" title="Status server"><i></i><span>Menghubungkan…</span></span>
+  </div>
 </header>
 
-<main>
-  <h1>Verifikasi Keaslian Tanda Tangan</h1>
-  <p class="sub">Unggah atau scan contoh tanda tangan asli, lalu periksa tanda tangan lain — asli atau palsu?</p>
+<main class="wadah">
   <div class="galat" id="galat-server"></div>
 
-  <section class="langkah">
-    <h2><span class="no">1</span>Contoh tanda tangan asli</h2>
-    <div class="tab">
-      <button data-mode="dataset" class="aktif">🗂 Pilih orang dari dataset</button>
-      <button data-mode="unggah">⬆ Unggah / scan milik saya</button>
+  <!-- =========================== BERANDA =========================== -->
+  <section class="halaman" id="hal-beranda">
+    <div class="hero">
+      <h1>Cek keaslian tanda tangan<br>dengan KNN, logika fuzzy, dan algoritma genetika</h1>
+      <p>Pilih profil dari dataset, atau unggah, scan, dan tulis langsung <span class="min-ref">3</span>–<span class="maks-ref">10</span> tanda tangan asli.
+        Lalu periksa tanda tangan yang diragukan. Sistem memberi skor kecurigaan 0–100 dan keputusan
+        <b>TERIMA</b>, <b>PERIKSA MANUAL</b>, atau <b>TOLAK</b>.</p>
     </div>
 
-    <div class="panel-dataset" id="panel-dataset">
-      <label for="pilih-orang">Pemilik tanda tangan:</label>
-      <select id="pilih-orang"><option value="">Memuat…</option></select>
-      <div class="grid kecil" id="grid-orang"></div>
+    <div class="grid-alat">
+      <a class="alat utama" href="#cek/dataset">
+        <span class="label-utama">UTAMA</span>
+        <span class="ikon" style="background:#E0703A"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></span>
+        <h3>Cek dengan Profil Dataset</h3>
+        <p>Pilih pemilik dari dataset CEDAR, lalu periksa tanda tangan dan lihat langkah KNN → fuzzy → keputusan.</p>
+      </a>
+      <a class="alat" href="#cek/unggah">
+        <span class="ikon" style="background:#2F5BC4"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span>
+        <h3>Cek dengan TTD Sendiri</h3>
+        <p>Unggah, scan kamera, atau tulis langsung <span class="min-ref">3</span>–<span class="maks-ref">10</span> tanda tangan asli sebagai contoh pembanding.</p>
+      </a>
+      <a class="alat" href="#riwayat">
+        <span class="ikon" style="background:#6B4FBB"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></span>
+        <h3>Riwayat Pemeriksaan</h3>
+        <p>Semua hasil pemeriksaan beserta foto yang diunggah, tersimpan di database SQLite.</p>
+      </a>
+      <a class="alat" href="#cara-kerja">
+        <span class="ikon" style="background:#2A7FA8"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></span>
+        <h3>Cara Kerja</h3>
+        <p>Penjelasan preprocessing, 25 fitur, vektor selisih, KNN, fuzzy Mamdani, dan algoritma genetika.</p>
+      </a>
     </div>
 
-    <div id="panel-unggah" hidden>
-      <p class="ket" style="margin-left:0">Masukkan <span class="min-ref">3</span>–<span class="maks-ref">10</span> tanda tangan asli (disarankan 5). Semakin banyak dan bervariasi, semakin akurat. Foto akan disimpan di database.</p>
-      <div class="drop" id="drop-ref">
+    <div class="statistik">
+      <div class="stat"><div class="angka" id="st-orang">–</div><div class="ket">Orang di dataset</div></div>
+      <div class="stat"><div class="angka" id="st-terdaftar">–</div><div class="ket">Profil referensi di model</div></div>
+      <div class="stat"><div class="angka" id="st-riwayat">–</div><div class="ket">Riwayat pemeriksaan terbaru</div></div>
+      <div class="stat"><div class="angka"><span class="min-ref">3</span>–<span class="maks-ref">10</span></div><div class="ket">Contoh TTD asli (mode TTD sendiri)</div></div>
+    </div>
+
+    <h2 style="color:var(--navy)">Cara pakai</h2>
+    <div class="cara-pakai">
+      <div><b class="n">1</b><h3>Contoh asli</h3>Pilih pemilik dari dataset, atau masukkan contoh tanda tangan asli lewat unggah, kamera, atau kolom tulis langsung.</div>
+      <div><b class="n">2</b><h3>TTD yang diperiksa</h3>Pilih dari dataset, unggah, foto, atau tulis langsung tanda tangan yang ingin dicek.</div>
+      <div><b class="n">3</b><h3>Lihat hasil</h3>KNN memberi vote dan jarak, fuzzy mengubahnya menjadi skor kecurigaan dan keputusan.</div>
+    </div>
+  </section>
+
+  <!-- =========================== CEK KEASLIAN =========================== -->
+  <section class="halaman" id="hal-cek">
+    <div class="judul-hal">
+      <h1>Cek Keaslian Tanda Tangan</h1>
+      <p>Tentukan contoh tanda tangan asli, masukkan tanda tangan yang diragukan, lalu lihat keputusan beserta langkah perhitungannya.</p>
+    </div>
+
+    <section class="panel">
+      <h2><span class="no">1</span>Contoh tanda tangan asli</h2>
+      <div class="tab">
+        <button data-mode="dataset" class="aktif">🗂 Profil dari dataset</button>
+        <button data-mode="unggah">⬆ TTD milik saya</button>
+      </div>
+
+      <div class="panel-dataset" id="panel-dataset">
+        <label for="pilih-orang">Pemilik tanda tangan:</label>
+        <select id="pilih-orang"><option value="">Memuat…</option></select>
+        <div class="grid kecil" id="grid-orang"></div>
+      </div>
+
+      <div id="panel-unggah" hidden>
+        <p class="ket" style="margin-left:0">Masukkan <span class="min-ref">3</span>–<span class="maks-ref">10</span> tanda tangan asli (disarankan 5). Semakin banyak dan bervariasi, semakin akurat. Foto akan disimpan di database.</p>
+        <div class="zona" id="drop-ref">
+          <div class="tombol-baris">
+            <button class="btn-utama" data-pilih="ref">Pilih gambar</button>
+            <button class="btn-dua" data-galeri="ref">🗂 Ambil contoh dari dataset</button>
+            <button class="btn-dua" data-kamera="ref">📷 Scan dengan kamera</button>
+          </div>
+          <small>atau seret &amp; lepas gambar ke sini (PNG, JPG). File dari folder <code>dataset/</code> dikenali otomatis.</small>
+        </div>
+        <div class="pemisah">atau tanpa kamera / file</div>
+        <div id="pad-ref"></div>
+        <div class="grid" id="grid-ref"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2><span class="no">2</span>Tanda tangan yang ingin diperiksa</h2>
+      <p class="ket">Satu gambar tanda tangan yang ingin dicek keasliannya.</p>
+      <div class="zona" id="drop-uji">
         <div class="tombol-baris">
-          <button class="btn-utama" data-pilih="ref">Pilih gambar</button>
-          <button class="btn-dua" data-galeri="ref">🗂 Ambil contoh dari dataset</button>
-          <button class="btn-dua" data-kamera="ref">📷 Scan dengan kamera</button>
+          <button class="btn-utama" data-galeri="uji">🗂 Pilih dari dataset</button>
+          <button class="btn-dua" data-pilih="uji">Pilih gambar</button>
+          <button class="btn-dua" data-kamera="uji">📷 Scan dengan kamera</button>
         </div>
-        <small>atau seret &amp; lepas gambar ke sini (PNG, JPG). File dari folder <code>dataset/</code> dikenali otomatis.</small>
+        <small>atau seret &amp; lepas gambar ke sini</small>
       </div>
-      <div class="grid" id="grid-ref"></div>
+      <div class="pemisah">atau tanpa kamera / file</div>
+      <div id="pad-uji"></div>
+      <div class="grid" id="grid-uji"></div>
+    </section>
+
+    <div class="aksi">
+      <button class="btn-utama" id="btn-cek" disabled>Periksa Tanda Tangan</button>
+      <div class="catatan" id="catatan"></div>
+      <div class="galat" id="galat"></div>
     </div>
+
+    <section class="panel" id="hasil">
+      <h2><span class="no">3</span>Hasil verifikasi</h2>
+
+      <div class="memuat" id="memuat">
+        <div class="spinner"></div>
+        <b>Menganalisis tanda tangan…</b>
+        <ol class="tahap" id="tahap">
+          <li>Preprocessing citra (hitam-putih, potong, ubah ukuran)</li>
+          <li>Ekstraksi &amp; normalisasi fitur</li>
+          <li>Menghitung jarak ke data latih (KNN)</li>
+          <li>Voting &amp; logika fuzzy</li>
+        </ol>
+      </div>
+
+      <div id="isi-hasil" hidden>
+        <!-- A. Kesimpulan -->
+        <div class="blok reveal">
+          <div class="vonis" id="h-vonis">
+            <div class="lambang" id="h-lambang"></div>
+            <div><h2 id="h-lencana"></h2><p id="h-arti"></p></div>
+          </div>
+          <div class="meter-zona" role="img" aria-label="Skor kecurigaan">
+            <i style="width:35%;background:#BFE3CF"></i><i style="width:30%;background:#F6E2B0"></i><i style="width:35%;background:#F3C3BE"></i>
+            <div class="jarum" id="h-penanda"><span id="h-skor">0</span></div>
+            <div class="skala awal" style="left:0%">0 · mirip</div>
+            <div class="skala" style="left:35%">35</div>
+            <div class="skala" style="left:65%">65</div>
+            <div class="skala akhir" style="left:100%">100 · mencurigakan</div>
+          </div>
+          <div class="label-asli" id="h-label"></div>
+        </div>
+
+        <!-- B. Perbandingan tanda tangan -->
+        <div class="blok reveal">
+          <h3 class="judul-blok">Perbandingan tanda tangan asli vs yang diperiksa</h3>
+          <p class="ket-blok">Keduanya sudah diproses (hitam-putih, dipotong, diseragamkan ukurannya) agar bisa dibandingkan langsung.</p>
+          <div class="banding-grid">
+            <figure class="asli anim-baris" style="--i:0">
+              <img id="b-asli" alt="tanda tangan asli">
+              <figcaption>✓ Tanda tangan asli (paling mirip)<small id="b-asli-nama"></small></figcaption>
+            </figure>
+            <figure class="uji anim-baris" style="--i:1">
+              <img id="b-uji" alt="tanda tangan yang diperiksa">
+              <figcaption>? Tanda tangan yang diperiksa<small id="b-uji-nama"></small></figcaption>
+            </figure>
+            <figure class="anim-baris" style="--i:2">
+              <img id="b-tumpang" alt="kedua tanda tangan ditumpuk">
+              <figcaption>Ditumpuk
+                <span class="legenda">
+                  <span><i style="background:#1f9d55"></i>hanya asli</span>
+                  <span><i style="background:#e5322d"></i>hanya diperiksa</span>
+                  <span><i style="background:#333"></i>sama</span>
+                </span>
+              </figcaption>
+            </figure>
+          </div>
+          <div class="banding-angka" id="b-angka"></div>
+          <div class="thumbs-judul" id="b-semua-judul"></div>
+          <div class="thumbs" id="b-semua"></div>
+        </div>
+
+        <!-- C. Perhitungan KNN -->
+        <div class="blok">
+          <h3 class="judul-blok reveal">Perhitungan KNN langkah demi langkah</h3>
+
+          <div class="hitung reveal">
+            <div class="nomor">1</div>
+            <div>
+              <h4>Hitung selisih setiap fitur</h4>
+              <p>Tanda tangan diubah menjadi angka (fitur), dinormalisasi ke rentang 0–1, lalu dihitung selisihnya terhadap profil tanda tangan asli.</p>
+              <div class="rumus">
+                <math display="block">
+                  <msub><mi>x</mi><mi>j</mi></msub><mo>=</mo>
+                  <mo stretchy="false">|</mo><msubsup><mi>f</mi><mi>j</mi><mtext>diperiksa</mtext></msubsup><mo>−</mo>
+                  <msubsup><mi>f</mi><mi>j</mi><mtext>asli</mtext></msubsup><mo stretchy="false">|</mo>
+                </math>
+                <span class="ket-rumus">x<sub>j</sub> = selisih fitur ke-j · f<sub>j</sub><sup>asli</sup> = rata-rata fitur ke-j dari semua contoh asli</span>
+              </div>
+              <div class="tabel-gulir">
+                <table class="tabel" id="t-fitur">
+                  <thead><tr><th>Fitur (j)</th><th>Asli</th><th>Diperiksa</th><th>Selisih x<sub>j</sub></th><th style="width:28%"></th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="hitung reveal">
+            <div class="nomor">2</div>
+            <div>
+              <h4>Hitung jarak Euclidean ke setiap data latih</h4>
+              <p id="p-jarak"></p>
+              <div class="rumus">
+                <math display="block">
+                  <mi>d</mi><mo stretchy="false">(</mo><mi>x</mi><mo>,</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false">)</mo><mo>=</mo>
+                  <msqrt>
+                    <munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover>
+                    <msup><mrow><mo>(</mo><msub><mi>x</mi><mi>j</mi></msub><mo>−</mo><msub><mi>x</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>)</mo></mrow><mn>2</mn></msup>
+                  </msqrt>
+                </math>
+                <span class="ket-rumus">x = vektor selisih tanda tangan yang diperiksa · x<sub>i</sub> = vektor selisih data latih ke-i · n = jumlah fitur</span>
+              </div>
+              <p id="p-contoh-jarak"></p>
+              <div class="substitusi" id="s-jarak"></div>
+            </div>
+          </div>
+
+          <div class="hitung reveal">
+            <div class="nomor">3</div>
+            <div>
+              <h4>Ambil K tetangga terdekat</h4>
+              <p id="p-k"></p>
+              <div class="tabel-gulir">
+                <table class="tabel" id="t-tetangga">
+                  <thead><tr><th>#</th><th>Data latih (orang ↔ gambar)</th><th>Label</th><th>Jarak d</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+              <div class="info-kecil" id="catatan-latih"></div>
+            </div>
+          </div>
+
+          <div class="hitung reveal">
+            <div class="nomor">4</div>
+            <div>
+              <h4>Voting mayoritas</h4>
+              <div class="rumus">
+                <math display="block">
+                  <mi>P</mi><mo stretchy="false">(</mo><mtext>asli</mtext><mo stretchy="false">)</mo><mo>=</mo>
+                  <mfrac><mtext>jumlah tetangga berlabel asli</mtext><mi>K</mi></mfrac>
+                  <mspace width="1.2em"></mspace>
+                  <mover><mi>y</mi><mo>^</mo></mover><mo>=</mo>
+                  <mrow><mo>{</mo><mtable columnalign="left">
+                    <mtr><mtd><mtext>asli</mtext></mtd><mtd><mtext>jika</mtext><mspace width="0.4em"></mspace><mi>P</mi><mo stretchy="false">(</mo><mtext>asli</mtext><mo stretchy="false">)</mo><mo>&gt;</mo><mn>0,5</mn></mtd></mtr>
+                    <mtr><mtd><mtext>palsu</mtext></mtd><mtd><mtext>selainnya</mtext></mtd></mtr>
+                  </mtable></mrow>
+                </math>
+              </div>
+              <div class="chips" id="chips"></div>
+              <div class="substitusi" id="s-vote"></div>
+              <div class="hasil-hitung" id="hasil-knn"></div>
+            </div>
+          </div>
+
+          <div class="hitung reveal">
+            <div class="nomor">5</div>
+            <div>
+              <h4>Keputusan akhir dengan logika fuzzy</h4>
+              <p>Hasil voting KNN digabung dengan jarak ke profil asli, lalu dimasukkan ke sistem fuzzy Mamdani untuk menghasilkan skor kecurigaan.</p>
+              <div class="rumus">
+                <math display="block">
+                  <mi>D</mi><mo>=</mo>
+                  <mfrac><mrow><mo>‖</mo><mi>x</mi><mo>‖</mo></mrow><mrow><msqrt><mi>n</mi></msqrt><mo>·</mo><mi>s</mi></mrow></mfrac>
+                </math>
+                <span class="ket-rumus">‖x‖ = panjang vektor selisih · n = jumlah fitur · s = skala jarak dari data latih (persentil ke-95)</span>
+              </div>
+              <div class="substitusi" id="s-fuzzy"></div>
+              <div class="hasil-hitung" id="hasil-fuzzy"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="info-kecil" id="h-simpan" style="margin-top:22px"></div>
+      </div>
+    </section>
   </section>
 
-  <section class="langkah">
-    <h2><span class="no">2</span>Tanda tangan yang ingin diperiksa</h2>
-    <p class="ket">Satu gambar tanda tangan yang ingin dicek keasliannya.</p>
-    <div class="drop" id="drop-uji">
-      <div class="tombol-baris">
-        <button class="btn-utama" data-galeri="uji">🗂 Pilih dari dataset</button>
-        <button class="btn-dua" data-pilih="uji">Pilih gambar</button>
-        <button class="btn-dua" data-kamera="uji">📷 Scan dengan kamera</button>
-      </div>
-      <small>atau seret &amp; lepas gambar ke sini</small>
+  <!-- =========================== RIWAYAT =========================== -->
+  <section class="halaman" id="hal-riwayat">
+    <div class="judul-hal">
+      <h1>Riwayat Pemeriksaan</h1>
+      <p>Hasil dan foto yang diunggah tersimpan di database <code>data/tanda_tangan.db</code>.</p>
     </div>
-    <div class="grid" id="grid-uji"></div>
+    <section class="panel">
+      <div id="daftar-riwayat"><div class="kosong">Memuat…</div></div>
+    </section>
   </section>
 
-  <div class="aksi">
-    <button class="btn-utama" id="btn-cek" disabled>Periksa Tanda Tangan</button>
-    <div class="catatan" id="catatan"></div>
-    <div class="galat" id="galat"></div>
-  </div>
-
-  <section class="langkah" id="hasil">
-    <h2><span class="no">3</span>Hasil verifikasi</h2>
-
-    <div class="memuat" id="memuat">
-      <div class="spinner"></div>
-      <b>Menganalisis tanda tangan…</b>
-      <ol class="tahap" id="tahap">
-        <li>Preprocessing citra (hitam-putih, potong, ubah ukuran)</li>
-        <li>Ekstraksi &amp; normalisasi fitur</li>
-        <li>Menghitung jarak ke data latih (KNN)</li>
-        <li>Voting &amp; logika fuzzy</li>
-      </ol>
+  <!-- =========================== CARA KERJA =========================== -->
+  <section class="halaman" id="hal-cara-kerja">
+    <div class="judul-hal">
+      <h1>Cara Kerja Sistem</h1>
+      <p>Gabungan pengenalan pola (KNN), logika fuzzy Mamdani, dan optimasi algoritma genetika.</p>
     </div>
-
-    <div id="isi-hasil" hidden>
-      <!-- A. Kesimpulan -->
-      <div class="blok reveal">
-        <div class="hasil-atas">
-          <div class="lencana" id="h-lencana"></div>
-          <div class="arti" id="h-arti"></div>
-        </div>
-        <div class="meter"><div class="penanda" id="h-penanda"></div></div>
-        <div class="skala"><span>0 · mirip</span><span>Skor kecurigaan: <b id="h-skor">0</b> / 100</span><span>100 · mencurigakan</span></div>
-        <div class="label-asli" id="h-label"></div>
+    <section class="panel">
+      <h2>Alur sistem</h2>
+      <div class="alur">
+        <span>Citra</span><i>→</i><span>Preprocessing</span><i>→</i><span>25 fitur</span><i>→</i><span>Normalisasi min-max</span><i>→</i>
+        <span>Vektor selisih</span><i>→</i><span>KNN (fitur &amp; K hasil GA)</span><i>→</i><span>Fuzzy Mamdani</span><i>→</i><span>TERIMA / PERIKSA MANUAL / TOLAK</span>
       </div>
-
-      <!-- B. Perbandingan tanda tangan -->
-      <div class="blok reveal">
-        <h3 class="judul-blok">Perbandingan tanda tangan asli vs yang diperiksa</h3>
-        <p class="ket-blok">Keduanya sudah diproses (hitam-putih, dipotong, diseragamkan ukurannya) agar bisa dibandingkan langsung.</p>
-        <div class="banding-grid">
-          <figure class="asli anim-baris" style="--i:0">
-            <img id="b-asli" alt="tanda tangan asli">
-            <figcaption>✓ Tanda tangan asli (paling mirip)<small id="b-asli-nama"></small></figcaption>
-          </figure>
-          <figure class="uji anim-baris" style="--i:1">
-            <img id="b-uji" alt="tanda tangan yang diperiksa">
-            <figcaption>? Tanda tangan yang diperiksa<small id="b-uji-nama"></small></figcaption>
-          </figure>
-          <figure class="anim-baris" style="--i:2">
-            <img id="b-tumpang" alt="kedua tanda tangan ditumpuk">
-            <figcaption>Ditumpuk
-              <span class="legenda">
-                <span><i style="background:#1f9d55"></i>hanya asli</span>
-                <span><i style="background:#e5322d"></i>hanya diperiksa</span>
-                <span><i style="background:#333"></i>sama</span>
-              </span>
-            </figcaption>
-          </figure>
-        </div>
-        <div class="banding-angka" id="b-angka"></div>
-        <div class="thumbs-judul" id="b-semua-judul"></div>
-        <div class="thumbs" id="b-semua"></div>
-      </div>
-
-      <!-- C. Perhitungan KNN -->
-      <div class="blok">
-        <h3 class="judul-blok reveal">Perhitungan KNN langkah demi langkah</h3>
-
-        <div class="hitung reveal">
-          <div class="nomor">1</div>
-          <div>
-            <h4>Hitung selisih setiap fitur</h4>
-            <p>Tanda tangan diubah menjadi angka (fitur), dinormalisasi ke rentang 0–1, lalu dihitung selisihnya terhadap profil tanda tangan asli.</p>
-            <div class="rumus">
-              <math display="block">
-                <msub><mi>x</mi><mi>j</mi></msub><mo>=</mo>
-                <mo stretchy="false">|</mo><msubsup><mi>f</mi><mi>j</mi><mtext>diperiksa</mtext></msubsup><mo>−</mo>
-                <msubsup><mi>f</mi><mi>j</mi><mtext>asli</mtext></msubsup><mo stretchy="false">|</mo>
-              </math>
-              <span class="ket-rumus">x<sub>j</sub> = selisih fitur ke-j · f<sub>j</sub><sup>asli</sup> = rata-rata fitur ke-j dari semua contoh asli</span>
-            </div>
-            <table class="tabel" id="t-fitur">
-              <thead><tr><th>Fitur (j)</th><th>Asli</th><th>Diperiksa</th><th>Selisih x<sub>j</sub></th><th style="width:28%"></th></tr></thead>
-              <tbody></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="hitung reveal">
-          <div class="nomor">2</div>
-          <div>
-            <h4>Hitung jarak Euclidean ke setiap data latih</h4>
-            <p id="p-jarak"></p>
-            <div class="rumus">
-              <math display="block">
-                <mi>d</mi><mo stretchy="false">(</mo><mi>x</mi><mo>,</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false">)</mo><mo>=</mo>
-                <msqrt>
-                  <munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover>
-                  <msup><mrow><mo>(</mo><msub><mi>x</mi><mi>j</mi></msub><mo>−</mo><msub><mi>x</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>)</mo></mrow><mn>2</mn></msup>
-                </msqrt>
-              </math>
-              <span class="ket-rumus">x = vektor selisih tanda tangan yang diperiksa · x<sub>i</sub> = vektor selisih data latih ke-i · n = jumlah fitur</span>
-            </div>
-            <p id="p-contoh-jarak"></p>
-            <div class="substitusi" id="s-jarak"></div>
-          </div>
-        </div>
-
-        <div class="hitung reveal">
-          <div class="nomor">3</div>
-          <div>
-            <h4>Ambil K tetangga terdekat</h4>
-            <p id="p-k"></p>
-            <table class="tabel" id="t-tetangga">
-              <thead><tr><th>#</th><th>Data latih (orang ↔ gambar)</th><th>Label</th><th>Jarak d</th></tr></thead>
-              <tbody></tbody>
-            </table>
-            <div class="info-kecil" id="catatan-latih"></div>
-          </div>
-        </div>
-
-        <div class="hitung reveal">
-          <div class="nomor">4</div>
-          <div>
-            <h4>Voting mayoritas</h4>
-            <div class="rumus">
-              <math display="block">
-                <mi>P</mi><mo stretchy="false">(</mo><mtext>asli</mtext><mo stretchy="false">)</mo><mo>=</mo>
-                <mfrac><mtext>jumlah tetangga berlabel asli</mtext><mi>K</mi></mfrac>
-                <mspace width="1.2em"></mspace>
-                <mover><mi>y</mi><mo>^</mo></mover><mo>=</mo>
-                <mrow><mo>{</mo><mtable columnalign="left">
-                  <mtr><mtd><mtext>asli</mtext></mtd><mtd><mtext>jika</mtext><mspace width="0.4em"></mspace><mi>P</mi><mo stretchy="false">(</mo><mtext>asli</mtext><mo stretchy="false">)</mo><mo>&gt;</mo><mn>0,5</mn></mtd></mtr>
-                  <mtr><mtd><mtext>palsu</mtext></mtd><mtd><mtext>selainnya</mtext></mtd></mtr>
-                </mtable></mrow>
-              </math>
-            </div>
-            <div class="chips" id="chips"></div>
-            <div class="substitusi" id="s-vote"></div>
-            <div class="hasil-hitung" id="hasil-knn"></div>
-          </div>
-        </div>
-
-        <div class="hitung reveal">
-          <div class="nomor">5</div>
-          <div>
-            <h4>Keputusan akhir dengan logika fuzzy</h4>
-            <p>Hasil voting KNN digabung dengan jarak ke profil asli, lalu dimasukkan ke sistem fuzzy Mamdani untuk menghasilkan skor kecurigaan.</p>
-            <div class="rumus">
-              <math display="block">
-                <mi>D</mi><mo>=</mo>
-                <mfrac><mrow><mo>‖</mo><mi>x</mi><mo>‖</mo></mrow><mrow><msqrt><mi>n</mi></msqrt><mo>·</mo><mi>s</mi></mrow></mfrac>
-              </math>
-              <span class="ket-rumus">‖x‖ = panjang vektor selisih · n = jumlah fitur · s = skala jarak dari data latih (persentil ke-95)</span>
-            </div>
-            <div class="substitusi" id="s-fuzzy"></div>
-            <div class="hasil-hitung" id="hasil-fuzzy"></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="info-kecil" id="h-simpan" style="margin-top:22px"></div>
+    </section>
+    <div class="dua-kolom">
+      <section class="panel">
+        <h3>1. Preprocessing</h3>
+        <p>Grayscale → Gaussian blur → threshold Otsu (dibalik, tinta = putih) → opening 2×2 → buang komponen kecil (&lt; 15 piksel) → potong ke kotak pembatas → ubah ukuran menjadi 300×150. Foto kamera dibersihkan dulu dari bayangan agar mirip hasil scanner.</p>
+      </section>
+      <section class="panel">
+        <h3>2. Ekstraksi 25 fitur</h3>
+        <p>Rasio aspek, kepadatan tinta, centroid x dan y, kemiringan, jumlah komponen, transisi horizontal dan vertikal, soliditas, dan kepadatan grid 4×4 (16 fitur). Semua dinormalisasi min-max ke rentang 0–1.</p>
+      </section>
+      <section class="panel">
+        <h3>3. Vektor selisih</h3>
+        <p>Profil = rata-rata fitur contoh tanda tangan asli. KNN tidak melihat fitur mentah, tetapi <b>selisih</b> |fitur diperiksa − profil|. Karena itu satu model berlaku untuk semua orang (writer-independent).</p>
+      </section>
+      <section class="panel">
+        <h3>4. K-Nearest Neighbor</h3>
+        <p>Vektor selisih dibandingkan dengan data latih yang labelnya sudah diketahui (asli/palsu) memakai jarak Euclidean. Hasilnya dua angka untuk fuzzy: <b>vote asli</b> (porsi tetangga berlabel asli) dan <b>jarak</b> ke profil.</p>
+      </section>
+      <section class="panel">
+        <h3>5. Algoritma genetika</h3>
+        <p>Kromosom = 25 bit pemilih fitur + 1 gen nilai K (1, 3, 5, …, 15). Fitness = akurasi cross validation dikurangi penalti jumlah fitur. Populasi 20, 40 generasi. GA hanya berjalan saat pelatihan (<code>python latih.py</code>); hasilnya dipakai langsung oleh website.</p>
+      </section>
+      <section class="panel">
+        <h3>6. Logika fuzzy Mamdani</h3>
+        <p>Dua input (vote: rendah/sedang/tinggi, jarak: dekat/sedang/jauh), 9 aturan, AND = min, agregasi = max, defuzzifikasi centroid. Skor &lt; 35 → <b>TERIMA</b>, 35–65 → <b>PERIKSA MANUAL</b>, &gt; 65 → <b>TOLAK</b>.</p>
+      </section>
     </div>
-  </section>
-
-  <section class="langkah">
-    <h2><span class="no">🕘</span>Riwayat pemeriksaan</h2>
-    <p class="ket">Hasil dan foto yang diunggah tersimpan di database <code>data/tanda_tangan.db</code>.</p>
-    <div id="daftar-riwayat"><div class="kosong">Memuat…</div></div>
   </section>
 </main>
+
+<footer class="kaki">
+  <div class="wadah">CekTTD · verifikasi tanda tangan offline dengan KNN + logika fuzzy + algoritma genetika · Tugas Besar Kecerdasan Buatan.
+    Dataset: CEDAR Signature (Srihari dkk., University at Buffalo).</div>
+</footer>
 
 <input type="file" id="input-file" accept="image/*" multiple hidden>
 <input type="file" id="input-foto" accept="image/*" capture="environment" hidden>
@@ -442,13 +649,13 @@
   </div>
   <div class="tombol-baris">
     <button class="btn-dua" id="btn-batal">Batal</button>
-    <button class="btn-utama" id="btn-jepret">Ambil gambar</button>
+    <button class="btn-utama" id="btn-jepret" style="background:var(--oranye)">Ambil gambar</button>
   </div>
 </div>
 
 <div id="galeri">
   <div class="kotak">
-    <div class="kepala">
+    <div class="kepala-galeri">
       <div>
         <b id="galeri-judul">Pilih tanda tangan dari dataset</b>
         <div class="info-kecil" id="galeri-info" style="margin-top:4px"></div>
@@ -513,6 +720,7 @@ const urlFoto = (id) => `${API}/api/foto/${id}`;
 function setStatus(ok, teks) {
   $("status-server").className = "status " + (ok ? "ok" : "gagal");
   $("status-server").querySelector("span").textContent = teks;
+  $("status-server").title = teks;
 }
 
 function tampilkanGalatServer(html) {
@@ -521,10 +729,26 @@ function tampilkanGalatServer(html) {
 }
 
 // =====================================================================
+// Halaman (Beranda / Cek Keaslian / Riwayat / Cara Kerja) lewat #alamat
+// =====================================================================
+function bukaHalaman() {
+  const [hal, sub] = (location.hash.slice(1) || "beranda").split("/");
+  const aktif = $("hal-" + hal) ? hal : "beranda";
+  document.querySelectorAll(".halaman").forEach(s => s.classList.toggle("sembunyi", s.id !== "hal-" + aktif));
+  document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("aktif", a.dataset.hal === aktif));
+  $("nav").classList.remove("buka");
+  if (aktif === "cek" && (sub === "dataset" || sub === "unggah")) gantiMode(sub);
+  if (aktif === "riwayat" && serverSiap) muatRiwayat();
+  window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", bukaHalaman);
+$("menu-btn").onclick = () => $("nav").classList.toggle("buka");
+
+// =====================================================================
 // Data yang dipilih pengguna
 // =====================================================================
 // tiap item: {id, file | dataset, urlAsli, urlBersih, status, pesan, tampil}
-// - file    : gambar yang diunggah / di-scan pengguna
+// - file    : gambar yang diunggah / di-scan / ditulis langsung oleh pengguna
 // - dataset : path relatif gambar di folder dataset/, mis. "orang_07/palsu/01.png"
 const data = { ref: [], uji: [] };
 let idBerikut = 1, targetAktif = "ref", aliran = null, serverSiap = false;
@@ -578,6 +802,81 @@ function hapusItem(target, id) {
   const i = data[target].findIndex(x => x.id === id);
   if (i >= 0) { hapusUrl(data[target][i]); data[target].splice(i, 1); }
   render();
+}
+
+// =====================================================================
+// Kolom tanda tangan langsung (kanvas): hasilnya diperlakukan sama seperti gambar unggahan
+// =====================================================================
+function buatPadTtd(el, { teksSimpan, onSimpan }) {
+  el.className = "pad-ttd";
+  el.innerHTML = `<div class="pad-judul"><b>✍ Tanda tangan langsung di sini</b><span>pakai mouse, jari (HP/tablet), atau pena</span></div>
+    <div class="pad-kanvas"><canvas width="1000" height="400" aria-label="Area tanda tangan"></canvas>
+      <div class="pad-garis"></div><div class="pad-petunjuk">Tanda tangan di sini</div></div>
+    <div class="pad-aksi"><span class="info"></span>
+      <button type="button" class="tombol garis kecil" data-pad="ulang">↶ Urungkan</button>
+      <button type="button" class="tombol garis kecil" data-pad="hapus">Bersihkan</button>
+      <button type="button" class="tombol" data-pad="simpan" disabled></button></div>`;
+  el.querySelector('[data-pad="simpan"]').textContent = teksSimpan;
+  const cv = el.querySelector("canvas"), ctx = cv.getContext("2d");
+  const TEBAL = 5;          // tebal goresan (piksel kanvas), mirip tinta pulpen pada citra scan
+  let goresan = [], aktif = null;
+
+  function gores(t) {
+    ctx.beginPath();
+    ctx.moveTo(t[0].x, t[0].y);
+    if (t.length === 1) ctx.lineTo(t[0].x + 0.1, t[0].y);   // titik
+    for (let i = 1; i < t.length - 1; i++) {                 // kurva halus lewat titik tengah
+      ctx.quadraticCurveTo(t[i].x, t[i].y, (t[i].x + t[i + 1].x) / 2, (t[i].y + t[i + 1].y) / 2);
+    }
+    if (t.length > 1) ctx.lineTo(t[t.length - 1].x, t[t.length - 1].y);
+    ctx.stroke();
+  }
+  function gambarUlang() {
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, cv.width, cv.height);                // latar putih (PNG transparan akan terbaca hitam)
+    ctx.strokeStyle = "#111"; ctx.lineWidth = TEBAL; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    goresan.forEach(gores);
+    el.querySelector(".pad-petunjuk").classList.toggle("sembunyi", goresan.length > 0);
+    el.querySelector('[data-pad="simpan"]').disabled = goresan.length === 0;
+  }
+  const titik = (e) => {
+    const r = cv.getBoundingClientRect();
+    return { x: ((e.clientX - r.left) * cv.width) / r.width, y: ((e.clientY - r.top) * cv.height) / r.height };
+  };
+  cv.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    try { cv.setPointerCapture(e.pointerId); } catch (err) { /* tidak didukung: tetap bisa menggambar */ }
+    aktif = [titik(e)];
+    goresan.push(aktif);
+    gambarUlang();
+  });
+  cv.addEventListener("pointermove", (e) => {
+    if (!aktif) return;
+    const gabungan = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+    if (gabungan.length) gabungan.forEach(c => aktif.push(titik(c)));
+    else aktif.push(titik(e));
+    gambarUlang();
+  });
+  const lepas = () => { aktif = null; };
+  cv.addEventListener("pointerup", lepas);
+  cv.addEventListener("pointercancel", lepas);
+
+  const info = (teks) => { el.querySelector(".info").textContent = teks || ""; };
+  el.addEventListener("click", async (e) => {
+    const tombol = e.target.closest("[data-pad]");
+    if (!tombol) return;
+    const aksi = tombol.dataset.pad;
+    if (aksi === "ulang") { goresan.pop(); gambarUlang(); }
+    if (aksi === "hapus") { goresan = []; gambarUlang(); info(""); }
+    if (aksi === "simpan" && goresan.length) {
+      tombol.disabled = true;
+      const blob = await new Promise((r) => cv.toBlob(r, "image/png"));
+      const file = new File([blob], `tulis_${Date.now()}.png`, { type: "image/png" });
+      if (onSimpan(file, info) !== false) goresan = [];   // berhasil -> kosongkan kolom
+      gambarUlang();
+    }
+  });
+  gambarUlang();
 }
 
 // =====================================================================
@@ -638,6 +937,13 @@ const ARTI = {
   "PERIKSA MANUAL": "<b>Ragu-ragu.</b> Ada kemiripan, tetapi juga ada perbedaan. Sebaiknya diperiksa langsung oleh manusia.",
   "TOLAK": "<b>Kemungkinan besar palsu.</b> Tanda tangan ini berbeda cukup jauh dari contoh aslinya.",
 };
+const IKON = {
+  "TERIMA": '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  "PERIKSA MANUAL": '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M9 9a3 3 0 1 1 4 2.8c-.7.3-1 .9-1 1.6V14M12 18v.5"/></svg>',
+  "TOLAK": '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+};
+const KELAS_VONIS = { "TERIMA": "asli", "PERIKSA MANUAL": "periksa", "TOLAK": "palsu" };
+const KELAS_PIL = { "TERIMA": "terima", "PERIKSA MANUAL": "periksa", "TOLAK": "tolak" };
 
 // ---------------- animasi ----------------
 const kurangiGerak = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -646,7 +952,7 @@ const tunda = (ms) => new Promise(r => setTimeout(r, kurangiGerak ? 0 : ms));
 // Scroll halus ke sebuah elemen (easing ease-in-out), mengembalikan Promise saat selesai
 function gulirHalus(el, durasi = 900) {
   const awal = window.scrollY;
-  const tujuan = Math.max(0, el.getBoundingClientRect().top + window.scrollY - 16);
+  const tujuan = Math.max(0, el.getBoundingClientRect().top + window.scrollY - 80);
   if (kurangiGerak || Math.abs(tujuan - awal) < 2) { window.scrollTo(0, tujuan); return Promise.resolve(); }
   return new Promise(selesai => {
     const t0 = performance.now();
@@ -803,10 +1109,10 @@ const angka = (v, d = 4) => Number(v).toFixed(d);
 
 // ---------------- isi hasil ----------------
 function tampilkanHasil(h, itemUji) {
-  // A. Kesimpulan
-  const lencana = $("h-lencana");
-  lencana.textContent = h.keputusan;
-  lencana.className = "lencana " + kelasLencana(h.keputusan);
+  // A. Kesimpulan (kotak keputusan + meter skor)
+  $("h-vonis").className = "vonis " + (KELAS_VONIS[h.keputusan] || "");
+  $("h-lambang").innerHTML = IKON[h.keputusan] || "";
+  $("h-lencana").textContent = h.keputusan;
   $("h-arti").innerHTML = ARTI[h.keputusan];
 
   const kotak = $("h-label");
@@ -828,8 +1134,12 @@ function tampilkanHasil(h, itemUji) {
 
   $("h-simpan").textContent = h.id_verifikasi
     ? `💾 Tersimpan di database sebagai riwayat #${h.id_verifikasi}` +
-      (h.jumlah_foto_disimpan ? ` (${h.jumlah_foto_disimpan} foto unggahan)` : "")
+      (h.jumlah_foto_disimpan ? ` (${h.jumlah_foto_disimpan} foto unggahan)` : "") + " · "
     : "⚠ Hasil tidak tersimpan ke database (lihat terminal server).";
+  if (h.id_verifikasi) {
+    const tautan = Object.assign(document.createElement("a"), { href: "#riwayat", textContent: "lihat di Riwayat" });
+    $("h-simpan").append(tautan);
+  }
 
   // Tampilkan lalu jalankan animasi
   const penanda = $("h-penanda");
@@ -989,6 +1299,7 @@ async function muatRiwayat() {
     wadah.firstChild.textContent = e.message;
     return;
   }
+  $("st-riwayat").textContent = riwayat.length;
   if (!riwayat.length) {
     wadah.innerHTML = `<div class="kosong">Belum ada pemeriksaan. Hasil pemeriksaan akan muncul di sini.</div>`;
     return;
@@ -1009,7 +1320,7 @@ function barisRiwayat(r) {
   const teks = document.createElement("div");
   teks.className = "teks";
   const lencana = document.createElement("span");
-  lencana.className = "lencana kecil " + kelasLencana(r.keputusan);
+  lencana.className = "pil " + (KELAS_PIL[r.keputusan] || "");
   lencana.textContent = r.keputusan;
   const judul = document.createElement("span");
   judul.textContent = ` skor ${r.skor.toFixed(1)} · #${r.id}`;
@@ -1064,6 +1375,23 @@ for (const target of ["ref", "uji"]) {
   zona.ondragleave = () => zona.classList.remove("aktif");
   zona.ondrop = (e) => { e.preventDefault(); zona.classList.remove("aktif"); tambahFile(target, e.dataTransfer.files); };
 }
+
+// Kolom tanda tangan langsung di langkah 1 dan langkah 2
+buatPadTtd($("pad-ref"), {
+  teksSimpan: "Tambahkan sebagai contoh asli",
+  onSimpan: (file, info) => {
+    if (data.ref.length >= MAKS_REF) { info(`Maksimal ${MAKS_REF} contoh.`); return false; }
+    tambahFile("ref", [file]);
+    info(`Ditambahkan. Contoh asli sekarang ${data.ref.length}/${MAKS_REF}.`);
+  },
+});
+buatPadTtd($("pad-uji"), {
+  teksSimpan: "Pakai untuk diperiksa",
+  onSimpan: (file, info) => {
+    tambahFile("uji", [file]);
+    info("Dipakai sebagai tanda tangan yang diperiksa.");
+  },
+});
 
 // =====================================================================
 // Scan kamera
@@ -1214,6 +1542,8 @@ async function muatDataset() {
     $("galat-server").textContent = dataset.pesan_model;
     $("galat-server").style.display = "block";
   }
+  $("st-orang").textContent = dataset.orang.length;
+  $("st-terdaftar").textContent = dataset.terdaftar.length;
   // Langkah 1 hanya menampilkan orang yang punya profil referensi di model
   const terdaftar = dataset.orang.map(o => o.nama).filter(n => dataset.terdaftar.includes(n));
   isiPilihan($("pilih-orang"), terdaftar, "(tidak ada orang terdaftar)");
@@ -1241,6 +1571,7 @@ $("galeri").onclick = (e) => { if (e.target.id === "galeri") $("galeri").style.d
 // Mulai
 // =====================================================================
 async function mulai() {
+  bukaHalaman();
   render();
   const config = await temukanServer();
   if (!config) {
