@@ -68,7 +68,12 @@ def preprocessing(citra_gray):
 
 def ekstraksi_fitur(path):
     """Mengubah satu file citra tanda tangan menjadi vektor 25 fitur."""
-    crop, citra = preprocessing(baca_citra(path))
+    return ekstraksi_fitur_citra(baca_citra(path))
+
+
+def ekstraksi_fitur_citra(citra_gray):
+    """Sama seperti ekstraksi_fitur, tetapi menerima citra grayscale (array) langsung."""
+    crop, citra = preprocessing(citra_gray)
     tinggi, lebar = citra.shape
     tinta = citra > 0
     jumlah_tinta = int(tinta.sum())

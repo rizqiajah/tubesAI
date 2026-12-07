@@ -1,4 +1,7 @@
-dataset/
+.venv/
 __pycache__/
-*.pyc
-output/model.pkl
+output/
+dataset/
+*.parquet
+*.pkl
+data/

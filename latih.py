@@ -38,7 +38,7 @@ FOLDER_DATASET = BASE / "dataset"
 FOLDER_OUTPUT = BASE / "output"
 EKSTENSI = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff"}
 
-JUMLAH_REFERENSI = 5   # tanda tangan asli per orang yang dijadikan profil referensi
+JUMLAH_REFERENSI = 5   
 PROPORSI_UJI = 0.2
 SEED = 42
 
