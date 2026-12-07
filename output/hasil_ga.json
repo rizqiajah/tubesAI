@@ -1,0 +1,338 @@
+{
+  "k": 9,
+  "akurasi_cv": 0.7875,
+  "akurasi_tanpa_ga": 0.625,
+  "fitur_terpilih": [
+    "rasio_aspek",
+    "centroid_x",
+    "jumlah_komponen",
+    "transisi_horizontal",
+    "transisi_vertikal",
+    "grid_01",
+    "grid_03",
+    "grid_10",
+    "grid_31"
+  ],
+  "riwayat": [
+    {
+      "generasi": 1,
+      "fitness_terbaik": 0.6425,
+      "akurasi_terbaik": 0.6625,
+      "fitness_rata2": 0.5851749999999999,
+      "jumlah_fitur": 10,
+      "k": 9
+    },
+    {
+      "generasi": 2,
+      "fitness_terbaik": 0.6425,
+      "akurasi_terbaik": 0.6625,
+      "fitness_rata2": 0.5909000000000001,
+      "jumlah_fitur": 10,
+      "k": 9
+    },
+    {
+      "generasi": 3,
+      "fitness_terbaik": 0.653,
+      "akurasi_terbaik": 0.675,
+      "fitness_rata2": 0.6022000000000001,
+      "jumlah_fitur": 11,
+      "k": 11
+    },
+    {
+      "generasi": 4,
+      "fitness_terbaik": 0.653,
+      "akurasi_terbaik": 0.675,
+      "fitness_rata2": 0.6093,
+      "jumlah_fitur": 11,
+      "k": 11
+    },
+    {
+      "generasi": 5,
+      "fitness_terbaik": 0.6615,
+      "akurasi_terbaik": 0.6875,
+      "fitness_rata2": 0.60795,
+      "jumlah_fitur": 13,
+      "k": 9
+    },
+    {
+      "generasi": 6,
+      "fitness_terbaik": 0.6759999999999999,
+      "akurasi_terbaik": 0.7,
+      "fitness_rata2": 0.6274,
+      "jumlah_fitur": 12,
+      "k": 9
+    },
+    {
+      "generasi": 7,
+      "fitness_terbaik": 0.6885,
+      "akurasi_terbaik": 0.7125,
+      "fitness_rata2": 0.63455,
+      "jumlah_fitur": 12,
+      "k": 9
+    },
+    {
+      "generasi": 8,
+      "fitness_terbaik": 0.6925,
+      "akurasi_terbaik": 0.7125,
+      "fitness_rata2": 0.6286999999999999,
+      "jumlah_fitur": 10,
+      "k": 9
+    },
+    {
+      "generasi": 9,
+      "fitness_terbaik": 0.7175,
+      "akurasi_terbaik": 0.7375,
+      "fitness_rata2": 0.636575,
+      "jumlah_fitur": 10,
+      "k": 9
+    },
+    {
+      "generasi": 10,
+      "fitness_terbaik": 0.7175,
+      "akurasi_terbaik": 0.7375,
+      "fitness_rata2": 0.6573749999999998,
+      "jumlah_fitur": 10,
+      "k": 9
+    },
+    {
+      "generasi": 11,
+      "fitness_terbaik": 0.7195,
+      "akurasi_terbaik": 0.7375,
+      "fitness_rata2": 0.659625,
+      "jumlah_fitur": 9,
+      "k": 9
+    },
+    {
+      "generasi": 12,
+      "fitness_terbaik": 0.7195,
+      "akurasi_terbaik": 0.7375,
+      "fitness_rata2": 0.647925,
+      "jumlah_fitur": 9,
+      "k": 9
+    },
+    {
+      "generasi": 13,
+      "fitness_terbaik": 0.7195,
+      "akurasi_terbaik": 0.7375,
+      "fitness_rata2": 0.658825,
+      "jumlah_fitur": 9,
+      "k": 9
+    },
+    {
+      "generasi": 14,
+      "fitness_terbaik": 0.736,
+      "akurasi_terbaik": 0.75,
+      "fitness_rata2": 0.67245,
+      "jumlah_fitur": 7,
+      "k": 9
+    },
+    {
+      "generasi": 15,
+      "fitness_terbaik": 0.736,
+      "akurasi_terbaik": 0.75,
+      "fitness_rata2": 0.670575,
+      "jumlah_fitur": 7,
+      "k": 9
+    },
+    {
+      "generasi": 16,
+      "fitness_terbaik": 0.736,
+      "akurasi_terbaik": 0.75,
+      "fitness_rata2": 0.6856249999999999,
+      "jumlah_fitur": 7,
+      "k": 9
+    },
+    {
+      "generasi": 17,
+      "fitness_terbaik": 0.7404999999999999,
+      "akurasi_terbaik": 0.7625,
+      "fitness_rata2": 0.67635,
+      "jumlah_fitur": 11,
+      "k": 9
+    },
+    {
+      "generasi": 18,
+      "fitness_terbaik": 0.7404999999999999,
+      "akurasi_terbaik": 0.7625,
+      "fitness_rata2": 0.6636749999999999,
+      "jumlah_fitur": 11,
+      "k": 9
+    },
+    {
+      "generasi": 19,
+      "fitness_terbaik": 0.7675,
+      "akurasi_terbaik": 0.7875,
+      "fitness_rata2": 0.700425,
+      "jumlah_fitur": 10,
+      "k": 9
+    },
+    {
+      "generasi": 20,
+      "fitness_terbaik": 0.7675,
+      "akurasi_terbaik": 0.7875,
+      "fitness_rata2": 0.6855749999999998,
+      "jumlah_fitur": 10,
+      "k": 9
+    },
+    {
+      "generasi": 21,
+      "fitness_terbaik": 0.7675,
+      "akurasi_terbaik": 0.7875,
+      "fitness_rata2": 0.6781749999999999,
+      "jumlah_fitur": 10,
+      "k": 9
+    },
+    {
+      "generasi": 22,
+      "fitness_terbaik": 0.7675,
+      "akurasi_terbaik": 0.7875,
+      "fitness_rata2": 0.6950999999999999,
+      "jumlah_fitur": 10,
+      "k": 9
+    },
+    {
+      "generasi": 23,
+      "fitness_terbaik": 0.7675,
+      "akurasi_terbaik": 0.7875,
+      "fitness_rata2": 0.707975,
+      "jumlah_fitur": 10,
+      "k": 9
+    },
+    {
+      "generasi": 24,
+      "fitness_terbaik": 0.7695,
+      "akurasi_terbaik": 0.7875,
+      "fitness_rata2": 0.71455,
+      "jumlah_fitur": 9,
+      "k": 9
+    },
+    {
+      "generasi": 25,
+      "fitness_terbaik": 0.7695,
+      "akurasi_terbaik": 0.7875,
+      "fitness_rata2": 0.7174,
+      "jumlah_fitur": 9,
+      "k": 9
+    },
+    {
+      "generasi": 26,
+      "fitness_terbaik": 0.7695,
+      "akurasi_terbaik": 0.7875,
+      "fitness_rata2": 0.694625,
+      "jumlah_fitur": 9,
+      "k": 9
+    },
+    {
+      "generasi": 27,
+      "fitness_terbaik": 0.7695,
+      "akurasi_terbaik": 0.7875,
+      "fitness_rata2": 0.709525,
+      "jumlah_fitur": 9,
+      "k": 9
+    },
+    {
+      "generasi": 28,
+      "fitness_terbaik": 0.7695,
+      "akurasi_terbaik": 0.7875,
+      "fitness_rata2": 0.7024750000000001,
+      "jumlah_fitur": 9,
+      "k": 9
+    },
+    {
+      "generasi": 29,
+      "fitness_terbaik": 0.7695,
+      "akurasi_terbaik": 0.7875,
+      "fitness_rata2": 0.7079000000000001,
+      "jumlah_fitur": 9,
+      "k": 9
+    },
+    {
+      "generasi": 30,
+      "fitness_terbaik": 0.7695,
+      "akurasi_terbaik": 0.7875,
+      "fitness_rata2": 0.6924750000000002,
+      "jumlah_fitur": 9,
+      "k": 9
+    },
+    {
+      "generasi": 31,
+      "fitness_terbaik": 0.7695,
+      "akurasi_terbaik": 0.7875,
+      "fitness_rata2": 0.675575,
+      "jumlah_fitur": 9,
+      "k": 9
+    },
+    {
+      "generasi": 32,
+      "fitness_terbaik": 0.7695,
+      "akurasi_terbaik": 0.7875,
+      "fitness_rata2": 0.7081000000000001,
+      "jumlah_fitur": 9,
+      "k": 9
+    },
+    {
+      "generasi": 33,
+      "fitness_terbaik": 0.7695,
+      "akurasi_terbaik": 0.7875,
+      "fitness_rata2": 0.7191000000000002,
+      "jumlah_fitur": 9,
+      "k": 9
+    },
+    {
+      "generasi": 34,
+      "fitness_terbaik": 0.7695,
+      "akurasi_terbaik": 0.7875,
+      "fitness_rata2": 0.68465,
+      "jumlah_fitur": 9,
+      "k": 9
+    },
+    {
+      "generasi": 35,
+      "fitness_terbaik": 0.7695,
+      "akurasi_terbaik": 0.7875,
+      "fitness_rata2": 0.70325,
+      "jumlah_fitur": 9,
+      "k": 9
+    },
+    {
+      "generasi": 36,
+      "fitness_terbaik": 0.7695,
+      "akurasi_terbaik": 0.7875,
+      "fitness_rata2": 0.697125,
+      "jumlah_fitur": 9,
+      "k": 9
+    },
+    {
+      "generasi": 37,
+      "fitness_terbaik": 0.7695,
+      "akurasi_terbaik": 0.7875,
+      "fitness_rata2": 0.7043,
+      "jumlah_fitur": 9,
+      "k": 9
+    },
+    {
+      "generasi": 38,
+      "fitness_terbaik": 0.7695,
+      "akurasi_terbaik": 0.7875,
+      "fitness_rata2": 0.697975,
+      "jumlah_fitur": 9,
+      "k": 9
+    },
+    {
+      "generasi": 39,
+      "fitness_terbaik": 0.7695,
+      "akurasi_terbaik": 0.7875,
+      "fitness_rata2": 0.69325,
+      "jumlah_fitur": 9,
+      "k": 9
+    },
+    {
+      "generasi": 40,
+      "fitness_terbaik": 0.7695,
+      "akurasi_terbaik": 0.7875,
+      "fitness_rata2": 0.6922249999999999,
+      "jumlah_fitur": 9,
+      "k": 9
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+orang,file,label_asli,prediksi_knn,vote_asli,jarak,skor_kecurigaan,keputusan
+orang_07,03.png,palsu,palsu,0.444,1.0,83.78,TOLAK
+orang_16,03.png,palsu,palsu,0.111,0.74,84.5,TOLAK
+orang_08,04.png,palsu,asli,0.667,0.716,63.98,PERIKSA MANUAL
+orang_02,02.png,palsu,palsu,0.444,0.782,83.78,TOLAK
+orang_07,05.png,asli,asli,0.778,0.512,29.64,TERIMA
+orang_08,10.png,asli,palsu,0.444,0.846,83.78,TOLAK
+orang_15,01.png,asli,asli,0.778,0.17,19.17,TERIMA
+orang_16,01.png,palsu,palsu,0.0,1.0,84.5,TOLAK
+orang_09,07.png,asli,asli,0.778,0.491,26.71,TERIMA
+orang_15,05.png,asli,asli,0.556,0.321,42.38,PERIKSA MANUAL
+orang_44,08.png,asli,asli,0.778,0.263,20.34,TERIMA
+orang_07,04.png,palsu,palsu,0.333,0.82,82.68,TOLAK
+orang_48,10.png,asli,asli,0.667,0.378,32.81,TERIMA
+orang_41,07.png,asli,asli,0.778,0.456,20.58,TERIMA
+orang_08,01.png,asli,palsu,0.444,0.892,83.78,TOLAK
+orang_44,04.png,palsu,asli,0.667,0.45,32.81,TERIMA
+orang_09,05.png,palsu,palsu,0.333,0.456,67.19,TOLAK
+orang_16,05.png,asli,asli,0.556,0.459,45.09,PERIKSA MANUAL
+orang_07,02.png,palsu,asli,0.556,1.0,76.05,TOLAK
+orang_18,05.png,palsu,palsu,0.444,0.553,63.02,PERIKSA MANUAL
