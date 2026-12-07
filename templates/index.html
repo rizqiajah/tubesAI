@@ -1,0 +1,1271 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cek Tanda Tangan</title>
+<style>
+  :root {
+    --merah: #e5322d; --merah-tua: #c4211c; --teks: #33333b; --abu: #707078;
+    --garis: #e3e3e8; --latar: #f4f4f7; --hijau: #1f9d55; --kuning: #d08b00;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; color: var(--teks); background: var(--latar); }
+  header { background: #fff; border-bottom: 1px solid var(--garis); padding: 14px 24px; display: flex; align-items: center; gap: 10px; }
+  header .logo { width: 30px; height: 30px; border-radius: 8px; background: var(--merah); color: #fff; display: grid; place-items: center; font-weight: 700; }
+  header b { font-size: 18px; }
+  header .status { margin-left: auto; font-size: 13px; color: var(--abu); display: flex; align-items: center; gap: 6px; }
+  header .status i { width: 9px; height: 9px; border-radius: 50%; background: #bbb; display: inline-block; }
+  header .status.ok i { background: var(--hijau); }
+  header .status.gagal i { background: var(--merah); }
+  main { max-width: 980px; margin: 0 auto; padding: 32px 20px 60px; }
+  h1 { text-align: center; font-size: 34px; margin: 0 0 8px; }
+  .sub { text-align: center; color: var(--abu); margin: 0 0 24px; font-size: 17px; }
+  code { background: var(--latar); padding: 1px 5px; border-radius: 4px; font-size: 90%; }
+
+  .langkah { background: #fff; border-radius: 14px; box-shadow: 0 2px 10px rgba(0,0,0,.05); padding: 22px; margin-bottom: 20px; }
+  .langkah h2 { margin: 0 0 4px; font-size: 19px; display: flex; align-items: center; gap: 10px; }
+  .langkah h2 .no { background: var(--merah); color: #fff; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; }
+  .langkah p.ket { margin: 0 0 16px 38px; color: var(--abu); font-size: 14px; }
+
+  .drop { border: 2px dashed #cfcfd6; border-radius: 12px; padding: 26px; text-align: center; transition: .15s; }
+  .drop.aktif { border-color: var(--merah); background: #fff5f5; }
+  .tombol-baris { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .drop small { display: block; margin-top: 10px; color: var(--abu); }
+
+  button { font: inherit; cursor: pointer; border: none; border-radius: 10px; padding: 12px 22px; font-weight: 600; }
+  .btn-utama { background: var(--merah); color: #fff; }
+  .btn-utama:hover { background: var(--merah-tua); }
+  .btn-dua { background: #fff; color: var(--teks); border: 1px solid var(--garis); }
+  .btn-dua:hover { border-color: #b9b9c2; }
+  .btn-kecil { padding: 6px 12px; font-size: 13px; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 16px; }
+  .grid.kecil { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+  .grid.kecil img { height: 60px; }
+  .kartu { position: relative; border: 1px solid var(--garis); border-radius: 10px; overflow: hidden; background: #fff; }
+  .kartu img { width: 100%; height: 90px; object-fit: contain; background: #fafafa; display: block; }
+  .kartu .info { font-size: 12px; padding: 6px 8px; border-top: 1px solid var(--garis); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kartu .info.ok { color: var(--hijau); }
+  .kartu .info.gagal { color: var(--merah); white-space: normal; }
+  .kartu .hapus { position: absolute; top: 5px; right: 5px; width: 24px; height: 24px; padding: 0; border-radius: 50%; background: rgba(0,0,0,.6); color: #fff; font-size: 14px; line-height: 24px; }
+  .kartu .tukar { position: absolute; top: 5px; left: 5px; padding: 2px 7px; border-radius: 6px; background: rgba(0,0,0,.6); color: #fff; font-size: 11px; font-weight: 500; }
+
+  .tab { display: inline-flex; background: var(--latar); border-radius: 10px; padding: 4px; margin: 6px 0 16px 38px; flex-wrap: wrap; }
+  .tab button { padding: 8px 16px; background: transparent; color: var(--abu); }
+  .tab button.aktif { background: #fff; color: var(--teks); box-shadow: 0 1px 4px rgba(0,0,0,.1); }
+  .panel-dataset label { font-weight: 600; margin-right: 8px; }
+  select { font: inherit; padding: 9px 12px; border: 1px solid var(--garis); border-radius: 8px; background: #fff; }
+  .info-kecil { color: var(--abu); font-size: 13px; margin-top: 10px; }
+
+  .aksi { text-align: center; margin: 28px 0; }
+  .aksi > button { font-size: 18px; padding: 16px 46px; }
+  .aksi .catatan { color: var(--abu); font-size: 14px; margin-top: 10px; }
+
+  .galat { background: #fff0f0; color: var(--merah-tua); border: 1px solid #f5c2c0; padding: 12px 16px; border-radius: 10px; margin: 14px 0; display: none; text-align: left; }
+  .galat code { background: #fff; }
+
+  #hasil { display: none; scroll-margin-top: 16px; }
+  .hasil-atas { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+  .lencana { font-size: 26px; font-weight: 800; padding: 14px 26px; border-radius: 12px; color: #fff; }
+  .lencana.kecil { font-size: 12px; padding: 4px 9px; border-radius: 6px; font-weight: 700; white-space: nowrap; }
+  .lencana.TERIMA { background: var(--hijau); }
+  .lencana.PERIKSA { background: var(--kuning); }
+  .lencana.TOLAK { background: var(--merah); }
+  .hasil-atas .arti { flex: 1; min-width: 220px; color: var(--abu); }
+  .hasil-atas .arti b { color: var(--teks); }
+  .meter { margin: 24px 0 6px; position: relative; height: 14px; border-radius: 7px;
+           background: linear-gradient(90deg, var(--hijau) 0 35%, var(--kuning) 35% 65%, var(--merah) 65% 100%); }
+  .meter .penanda { position: absolute; left: 0; top: -6px; width: 4px; height: 26px; background: var(--teks); border-radius: 2px; transform: translateX(-2px); transition: left 1.4s cubic-bezier(.22,1,.36,1); }
+  .skala { display: flex; justify-content: space-between; font-size: 12px; color: var(--abu); }
+  .skala b { font-size: 18px; color: var(--teks); font-variant-numeric: tabular-nums; }
+  .label-asli { margin-top: 18px; padding: 12px 16px; border-radius: 10px; font-size: 15px; display: none; }
+  .label-asli.benar { background: #e9f7ef; color: #146c3b; }
+  .label-asli.salah { background: #fff0f0; color: var(--merah-tua); }
+  .label-asli.ragu { background: #fff7e6; color: #8a5c00; }
+  @media (max-width: 680px) { h1 { font-size: 26px; } }
+
+  /* Blok-blok di dalam hasil */
+  .blok { margin-top: 30px; padding-top: 24px; border-top: 1px solid var(--garis); }
+  .blok:first-child { margin-top: 6px; padding-top: 0; border-top: none; }
+  .judul-blok { font-size: 18px; margin: 0 0 4px; }
+  .ket-blok { color: var(--abu); font-size: 14px; margin: 0 0 16px; }
+
+  /* Perbandingan asli vs diperiksa */
+  .banding-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  @media (max-width: 720px) { .banding-grid { grid-template-columns: 1fr; } }
+  .banding-grid figure { margin: 0; border: 1px solid var(--garis); border-radius: 12px; overflow: hidden; background: #fff; }
+  .banding-grid img { width: 100%; aspect-ratio: 2 / 1; object-fit: contain; display: block; background: #fff; padding: 8px; }
+  .banding-grid figcaption { padding: 9px 12px; font-size: 14px; font-weight: 700; border-top: 1px solid var(--garis); }
+  .banding-grid figcaption small { display: block; font-weight: 400; color: var(--abu); font-size: 12px; margin-top: 2px; overflow-wrap: anywhere; }
+  .banding-grid .asli { border-color: #b7e3c8; }
+  .banding-grid .asli figcaption { color: var(--hijau); }
+  .banding-grid .uji { border-color: #f5c2c0; }
+  .banding-grid .uji figcaption { color: var(--merah); }
+  .legenda { display: flex; gap: 10px; flex-wrap: wrap; font-weight: 400; color: var(--abu); margin-top: 3px; font-size: 12px; }
+  .legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+  .banding-angka { margin-top: 20px; display: grid; gap: 10px; }
+  .baris-angka { display: grid; grid-template-columns: 290px 1fr 64px; gap: 12px; align-items: center; font-size: 14px; }
+  @media (max-width: 720px) { .baris-angka { grid-template-columns: 1fr 64px; } .baris-angka .bar { grid-column: 1 / -1; grid-row: 2; } }
+  .baris-angka b { text-align: right; font-variant-numeric: tabular-nums; }
+  .baris-angka .bar { height: 14px; border-radius: 7px; }
+  .kesimpulan-banding { margin-top: 6px; padding: 10px 14px; border-radius: 10px; font-size: 14px; }
+  .kesimpulan-banding.curiga { background: #fff0f0; color: var(--merah-tua); }
+  .kesimpulan-banding.wajar { background: #e9f7ef; color: #146c3b; }
+  .thumbs-judul { font-size: 13px; color: var(--abu); margin: 18px 0 6px; }
+  .thumbs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .thumbs figure { margin: 0; width: 104px; font-size: 11px; color: var(--abu); text-align: center; }
+  .thumbs img { width: 104px; height: 52px; object-fit: contain; border: 1px solid var(--garis); border-radius: 6px; background: #fff; display: block; margin-bottom: 3px; }
+  .thumbs figure.terdekat img { border: 2px solid var(--hijau); }
+
+  /* Langkah perhitungan */
+  .hitung { display: grid; grid-template-columns: 36px 1fr; gap: 14px; margin-top: 26px; }
+  .hitung > div { min-width: 0; }
+  .hitung .nomor { width: 34px; height: 34px; border-radius: 50%; background: var(--teks); color: #fff; display: grid; place-items: center; font-weight: 700; }
+  .hitung h4 { margin: 5px 0 6px; font-size: 16px; }
+  .hitung p { margin: 6px 0; font-size: 14px; color: var(--abu); }
+  .hitung p b { color: var(--teks); }
+  .rumus { background: #fbfbfd; border: 1px solid var(--garis); border-left: 4px solid var(--merah); border-radius: 8px; padding: 12px 16px; margin: 10px 0; font-size: 20px; overflow-x: auto; }
+  .rumus .ket-rumus { display: block; font-size: 12px; color: var(--abu); margin-top: 8px; }
+  .substitusi { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #fbfbfd; border: 1px solid var(--garis); border-radius: 8px; padding: 10px 14px; line-height: 1.75; overflow-x: auto; white-space: pre; margin: 8px 0; }
+  .substitusi .redup { color: #9a9aa3; }
+  .substitusi .total { font-weight: 700; }
+  .hasil-hitung { display: inline-block; margin-top: 6px; padding: 9px 16px; border-radius: 8px; font-weight: 700; font-size: 15px; }
+  .hasil-hitung.asli, .hasil-hitung.TERIMA { background: #e9f7ef; color: #146c3b; }
+  .hasil-hitung.palsu, .hasil-hitung.TOLAK { background: #fff0f0; color: var(--merah-tua); }
+  .hasil-hitung.PERIKSA { background: #fff7e6; color: #8a5c00; }
+
+  /* Riwayat */
+  .riwayat-baris { display: flex; gap: 14px; align-items: center; padding: 12px 0; border-top: 1px solid var(--garis); flex-wrap: wrap; }
+  .riwayat-baris:first-child { border-top: none; }
+  .riwayat-baris .utama { width: 150px; height: 70px; object-fit: contain; background: #fafafa; border: 1px solid var(--garis); border-radius: 8px; }
+  .riwayat-baris .teks { flex: 1; min-width: 200px; font-size: 14px; }
+  .riwayat-baris .teks small { color: var(--abu); display: block; margin-top: 3px; }
+  .riwayat-baris .ref { display: flex; gap: 4px; margin-top: 6px; flex-wrap: wrap; }
+  .riwayat-baris .ref img { width: 56px; height: 30px; object-fit: contain; background: #fafafa; border: 1px solid var(--garis); border-radius: 4px; }
+  .kosong { color: var(--abu); font-size: 14px; text-align: center; padding: 14px; }
+
+  /* Modal kamera */
+  #modal { position: fixed; inset: 0; background: rgba(0,0,0,.85); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 10; padding: 16px; }
+  #modal .bingkai { position: relative; width: min(100%, 860px); }
+  #modal video { width: 100%; border-radius: 12px; display: block; background: #000; }
+  #modal .panduan { position: absolute; left: 8%; right: 8%; top: 25%; bottom: 25%; border: 3px dashed #fff; border-radius: 10px; box-shadow: 0 0 0 9999px rgba(0,0,0,.45); pointer-events: none; }
+  #modal .panduan span { position: absolute; top: -30px; left: 0; right: 0; text-align: center; color: #fff; font-size: 14px; }
+  #modal .tombol-baris { margin-top: 16px; }
+
+  /* Galeri dataset */
+  #galeri { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: center; justify-content: center; z-index: 10; padding: 16px; }
+  #galeri .kotak { background: #fff; border-radius: 14px; width: min(100%, 860px); max-height: 90vh; overflow: auto; padding: 20px; }
+  #galeri .kepala { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  #galeri h3 { margin: 18px 0 0; font-size: 15px; }
+  #galeri .kartu { cursor: pointer; }
+  #galeri .kartu:hover { border-color: var(--merah); }
+  #galeri .kartu.terpilih { border: 2px solid var(--hijau); }
+  #galeri .kartu.terpilih .info::before { content: "✓ "; color: var(--hijau); font-weight: 700; }
+
+  /* Tabel, chip, bar */
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+  .chip { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #fff; }
+  .chip.asli { background: var(--hijau); }
+  .chip.palsu { background: var(--merah); }
+  .tabel { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  .tabel th { text-align: left; color: var(--abu); font-weight: 600; padding: 6px; border-bottom: 2px solid var(--garis); }
+  .tabel td { padding: 6px; border-bottom: 1px solid var(--garis); font-variant-numeric: tabular-nums; }
+  .tabel tr.sama td { background: #fff7e6; }
+  .bar { height: 10px; border-radius: 5px; background: var(--latar); overflow: hidden; }
+  .bar > i { display: block; height: 100%; border-radius: inherit; background: var(--abu); }
+  .bar > i.tinggi { background: var(--merah); }
+  .bar > i.rendah { background: var(--hijau); }
+  .label-teks.asli { color: var(--hijau); font-weight: 700; }
+  .label-teks.palsu { color: var(--merah); font-weight: 700; }
+
+  /* Loader saat memeriksa */
+  .memuat { display: none; text-align: center; padding: 34px 10px 20px; }
+  .memuat.aktif { display: block; }
+  .spinner { width: 48px; height: 48px; margin: 0 auto 14px; border: 4px solid var(--garis); border-top-color: var(--merah); border-radius: 50%; animation: putar .8s linear infinite; }
+  @keyframes putar { to { transform: rotate(360deg); } }
+  .tahap { list-style: none; padding: 0; margin: 16px auto 0; max-width: 320px; text-align: left; font-size: 14px; color: #b4b4bc; }
+  .tahap li { padding: 4px 0; transition: color .3s; }
+  .tahap li::before { content: "○  "; }
+  .tahap li.aktif { color: var(--teks); font-weight: 600; }
+  .tahap li.aktif::before { content: "●  "; color: var(--merah); }
+  .tahap li.selesai { color: var(--hijau); }
+  .tahap li.selesai::before { content: "✓  "; }
+
+  /* Animasi saat di-scroll */
+  .reveal { opacity: 0; transform: translateY(34px); transition: opacity .7s ease, transform .8s cubic-bezier(.22,1,.36,1); }
+  .reveal.tampil { opacity: 1; transform: none; }
+  .anim-baris { opacity: 0; }
+  .tampil .anim-baris { animation: masuk .5s ease forwards; animation-delay: calc(var(--i, 0) * 70ms + 200ms); }
+  @keyframes masuk { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  .tampil .chip { animation: pop .45s cubic-bezier(.34,1.56,.64,1) backwards; animation-delay: calc(var(--i, 0) * 110ms + 300ms); }
+  @keyframes pop { from { opacity: 0; transform: scale(.3); } }
+  .tampil .bar > i { animation: tumbuh 1s cubic-bezier(.22,1,.36,1) backwards; animation-delay: calc(var(--i, 0) * 70ms + 300ms); }
+  @keyframes tumbuh { from { width: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .reveal { opacity: 1; transform: none; transition: none; }
+    .anim-baris { opacity: 1; }
+    .tampil .anim-baris, .tampil .chip, .tampil .bar > i { animation: none; }
+    .meter .penanda { transition: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">✍</div><b>Cek Tanda Tangan</b>
+  <span class="status" id="status-server"><i></i><span>Menghubungkan ke server…</span></span>
+</header>
+
+<main>
+  <h1>Verifikasi Keaslian Tanda Tangan</h1>
+  <p class="sub">Unggah atau scan contoh tanda tangan asli, lalu periksa tanda tangan lain — asli atau palsu?</p>
+  <div class="galat" id="galat-server"></div>
+
+  <section class="langkah">
+    <h2><span class="no">1</span>Contoh tanda tangan asli</h2>
+    <div class="tab">
+      <button data-mode="dataset" class="aktif">🗂 Pilih orang dari dataset</button>
+      <button data-mode="unggah">⬆ Unggah / scan milik saya</button>
+    </div>
+
+    <div class="panel-dataset" id="panel-dataset">
+      <label for="pilih-orang">Pemilik tanda tangan:</label>
+      <select id="pilih-orang"><option value="">Memuat…</option></select>
+      <div class="grid kecil" id="grid-orang"></div>
+    </div>
+
+    <div id="panel-unggah" hidden>
+      <p class="ket" style="margin-left:0">Masukkan <span class="min-ref">3</span>–<span class="maks-ref">10</span> tanda tangan asli (disarankan 5). Semakin banyak dan bervariasi, semakin akurat. Foto akan disimpan di database.</p>
+      <div class="drop" id="drop-ref">
+        <div class="tombol-baris">
+          <button class="btn-utama" data-pilih="ref">Pilih gambar</button>
+          <button class="btn-dua" data-galeri="ref">🗂 Ambil contoh dari dataset</button>
+          <button class="btn-dua" data-kamera="ref">📷 Scan dengan kamera</button>
+        </div>
+        <small>atau seret &amp; lepas gambar ke sini (PNG, JPG). File dari folder <code>dataset/</code> dikenali otomatis.</small>
+      </div>
+      <div class="grid" id="grid-ref"></div>
+    </div>
+  </section>
+
+  <section class="langkah">
+    <h2><span class="no">2</span>Tanda tangan yang ingin diperiksa</h2>
+    <p class="ket">Satu gambar tanda tangan yang ingin dicek keasliannya.</p>
+    <div class="drop" id="drop-uji">
+      <div class="tombol-baris">
+        <button class="btn-utama" data-galeri="uji">🗂 Pilih dari dataset</button>
+        <button class="btn-dua" data-pilih="uji">Pilih gambar</button>
+        <button class="btn-dua" data-kamera="uji">📷 Scan dengan kamera</button>
+      </div>
+      <small>atau seret &amp; lepas gambar ke sini</small>
+    </div>
+    <div class="grid" id="grid-uji"></div>
+  </section>
+
+  <div class="aksi">
+    <button class="btn-utama" id="btn-cek" disabled>Periksa Tanda Tangan</button>
+    <div class="catatan" id="catatan"></div>
+    <div class="galat" id="galat"></div>
+  </div>
+
+  <section class="langkah" id="hasil">
+    <h2><span class="no">3</span>Hasil verifikasi</h2>
+
+    <div class="memuat" id="memuat">
+      <div class="spinner"></div>
+      <b>Menganalisis tanda tangan…</b>
+      <ol class="tahap" id="tahap">
+        <li>Preprocessing citra (hitam-putih, potong, ubah ukuran)</li>
+        <li>Ekstraksi &amp; normalisasi fitur</li>
+        <li>Menghitung jarak ke data latih (KNN)</li>
+        <li>Voting &amp; logika fuzzy</li>
+      </ol>
+    </div>
+
+    <div id="isi-hasil" hidden>
+      <!-- A. Kesimpulan -->
+      <div class="blok reveal">
+        <div class="hasil-atas">
+          <div class="lencana" id="h-lencana"></div>
+          <div class="arti" id="h-arti"></div>
+        </div>
+        <div class="meter"><div class="penanda" id="h-penanda"></div></div>
+        <div class="skala"><span>0 · mirip</span><span>Skor kecurigaan: <b id="h-skor">0</b> / 100</span><span>100 · mencurigakan</span></div>
+        <div class="label-asli" id="h-label"></div>
+      </div>
+
+      <!-- B. Perbandingan tanda tangan -->
+      <div class="blok reveal">
+        <h3 class="judul-blok">Perbandingan tanda tangan asli vs yang diperiksa</h3>
+        <p class="ket-blok">Keduanya sudah diproses (hitam-putih, dipotong, diseragamkan ukurannya) agar bisa dibandingkan langsung.</p>
+        <div class="banding-grid">
+          <figure class="asli anim-baris" style="--i:0">
+            <img id="b-asli" alt="tanda tangan asli">
+            <figcaption>✓ Tanda tangan asli (paling mirip)<small id="b-asli-nama"></small></figcaption>
+          </figure>
+          <figure class="uji anim-baris" style="--i:1">
+            <img id="b-uji" alt="tanda tangan yang diperiksa">
+            <figcaption>? Tanda tangan yang diperiksa<small id="b-uji-nama"></small></figcaption>
+          </figure>
+          <figure class="anim-baris" style="--i:2">
+            <img id="b-tumpang" alt="kedua tanda tangan ditumpuk">
+            <figcaption>Ditumpuk
+              <span class="legenda">
+                <span><i style="background:#1f9d55"></i>hanya asli</span>
+                <span><i style="background:#e5322d"></i>hanya diperiksa</span>
+                <span><i style="background:#333"></i>sama</span>
+              </span>
+            </figcaption>
+          </figure>
+        </div>
+        <div class="banding-angka" id="b-angka"></div>
+        <div class="thumbs-judul" id="b-semua-judul"></div>
+        <div class="thumbs" id="b-semua"></div>
+      </div>
+
+      <!-- C. Perhitungan KNN -->
+      <div class="blok">
+        <h3 class="judul-blok reveal">Perhitungan KNN langkah demi langkah</h3>
+
+        <div class="hitung reveal">
+          <div class="nomor">1</div>
+          <div>
+            <h4>Hitung selisih setiap fitur</h4>
+            <p>Tanda tangan diubah menjadi angka (fitur), dinormalisasi ke rentang 0–1, lalu dihitung selisihnya terhadap profil tanda tangan asli.</p>
+            <div class="rumus">
+              <math display="block">
+                <msub><mi>x</mi><mi>j</mi></msub><mo>=</mo>
+                <mo stretchy="false">|</mo><msubsup><mi>f</mi><mi>j</mi><mtext>diperiksa</mtext></msubsup><mo>−</mo>
+                <msubsup><mi>f</mi><mi>j</mi><mtext>asli</mtext></msubsup><mo stretchy="false">|</mo>
+              </math>
+              <span class="ket-rumus">x<sub>j</sub> = selisih fitur ke-j · f<sub>j</sub><sup>asli</sup> = rata-rata fitur ke-j dari semua contoh asli</span>
+            </div>
+            <table class="tabel" id="t-fitur">
+              <thead><tr><th>Fitur (j)</th><th>Asli</th><th>Diperiksa</th><th>Selisih x<sub>j</sub></th><th style="width:28%"></th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="hitung reveal">
+          <div class="nomor">2</div>
+          <div>
+            <h4>Hitung jarak Euclidean ke setiap data latih</h4>
+            <p id="p-jarak"></p>
+            <div class="rumus">
+              <math display="block">
+                <mi>d</mi><mo stretchy="false">(</mo><mi>x</mi><mo>,</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false">)</mo><mo>=</mo>
+                <msqrt>
+                  <munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover>
+                  <msup><mrow><mo>(</mo><msub><mi>x</mi><mi>j</mi></msub><mo>−</mo><msub><mi>x</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>)</mo></mrow><mn>2</mn></msup>
+                </msqrt>
+              </math>
+              <span class="ket-rumus">x = vektor selisih tanda tangan yang diperiksa · x<sub>i</sub> = vektor selisih data latih ke-i · n = jumlah fitur</span>
+            </div>
+            <p id="p-contoh-jarak"></p>
+            <div class="substitusi" id="s-jarak"></div>
+          </div>
+        </div>
+
+        <div class="hitung reveal">
+          <div class="nomor">3</div>
+          <div>
+            <h4>Ambil K tetangga terdekat</h4>
+            <p id="p-k"></p>
+            <table class="tabel" id="t-tetangga">
+              <thead><tr><th>#</th><th>Data latih (orang ↔ gambar)</th><th>Label</th><th>Jarak d</th></tr></thead>
+              <tbody></tbody>
+            </table>
+            <div class="info-kecil" id="catatan-latih"></div>
+          </div>
+        </div>
+
+        <div class="hitung reveal">
+          <div class="nomor">4</div>
+          <div>
+            <h4>Voting mayoritas</h4>
+            <div class="rumus">
+              <math display="block">
+                <mi>P</mi><mo stretchy="false">(</mo><mtext>asli</mtext><mo stretchy="false">)</mo><mo>=</mo>
+                <mfrac><mtext>jumlah tetangga berlabel asli</mtext><mi>K</mi></mfrac>
+                <mspace width="1.2em"></mspace>
+                <mover><mi>y</mi><mo>^</mo></mover><mo>=</mo>
+                <mrow><mo>{</mo><mtable columnalign="left">
+                  <mtr><mtd><mtext>asli</mtext></mtd><mtd><mtext>jika</mtext><mspace width="0.4em"></mspace><mi>P</mi><mo stretchy="false">(</mo><mtext>asli</mtext><mo stretchy="false">)</mo><mo>&gt;</mo><mn>0,5</mn></mtd></mtr>
+                  <mtr><mtd><mtext>palsu</mtext></mtd><mtd><mtext>selainnya</mtext></mtd></mtr>
+                </mtable></mrow>
+              </math>
+            </div>
+            <div class="chips" id="chips"></div>
+            <div class="substitusi" id="s-vote"></div>
+            <div class="hasil-hitung" id="hasil-knn"></div>
+          </div>
+        </div>
+
+        <div class="hitung reveal">
+          <div class="nomor">5</div>
+          <div>
+            <h4>Keputusan akhir dengan logika fuzzy</h4>
+            <p>Hasil voting KNN digabung dengan jarak ke profil asli, lalu dimasukkan ke sistem fuzzy Mamdani untuk menghasilkan skor kecurigaan.</p>
+            <div class="rumus">
+              <math display="block">
+                <mi>D</mi><mo>=</mo>
+                <mfrac><mrow><mo>‖</mo><mi>x</mi><mo>‖</mo></mrow><mrow><msqrt><mi>n</mi></msqrt><mo>·</mo><mi>s</mi></mrow></mfrac>
+              </math>
+              <span class="ket-rumus">‖x‖ = panjang vektor selisih · n = jumlah fitur · s = skala jarak dari data latih (persentil ke-95)</span>
+            </div>
+            <div class="substitusi" id="s-fuzzy"></div>
+            <div class="hasil-hitung" id="hasil-fuzzy"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="info-kecil" id="h-simpan" style="margin-top:22px"></div>
+    </div>
+  </section>
+
+  <section class="langkah">
+    <h2><span class="no">🕘</span>Riwayat pemeriksaan</h2>
+    <p class="ket">Hasil dan foto yang diunggah tersimpan di database <code>data/tanda_tangan.db</code>.</p>
+    <div id="daftar-riwayat"><div class="kosong">Memuat…</div></div>
+  </section>
+</main>
+
+<input type="file" id="input-file" accept="image/*" multiple hidden>
+<input type="file" id="input-foto" accept="image/*" capture="environment" hidden>
+
+<div id="modal">
+  <div class="bingkai">
+    <video id="video" autoplay playsinline muted></video>
+    <div class="panduan"><span>Posisikan tanda tangan di dalam kotak</span></div>
+  </div>
+  <div class="tombol-baris">
+    <button class="btn-dua" id="btn-batal">Batal</button>
+    <button class="btn-utama" id="btn-jepret">Ambil gambar</button>
+  </div>
+</div>
+
+<div id="galeri">
+  <div class="kotak">
+    <div class="kepala">
+      <div>
+        <b id="galeri-judul">Pilih tanda tangan dari dataset</b>
+        <div class="info-kecil" id="galeri-info" style="margin-top:4px"></div>
+      </div>
+      <span>
+        <select id="galeri-orang"></select>
+        <button class="btn-dua" id="galeri-tutup">Tutup</button>
+      </span>
+    </div>
+    <h3>Asli</h3>
+    <div class="grid kecil" id="galeri-asli"></div>
+    <h3>Palsu</h3>
+    <div class="grid kecil" id="galeri-palsu"></div>
+  </div>
+</div>
+
+<script>
+// =====================================================================
+// Koneksi ke server Flask (app.py)
+// =====================================================================
+// Halaman ini bisa dibuka dari http://localhost:5000 (disarankan), dari Live Server
+// VS Code, atau langsung sebagai file. Karena itu alamat server dicari otomatis.
+const KANDIDAT_SERVER = ["", "http://localhost:5000", "http://127.0.0.1:5000"];
+let API = "";                 // alamat server yang ditemukan ("" = sama dengan halaman)
+let MIN_REF = 3, MAKS_REF = 10;
+
+const $ = (id) => document.getElementById(id);
+
+async function temukanServer() {
+  for (const base of KANDIDAT_SERVER) {
+    if (base === "" && !location.protocol.startsWith("http")) continue;   // dibuka sebagai file
+    try {
+      const res = await fetch(base + "/api/config", { cache: "no-store" });
+      const json = await res.json();
+      if (json.aplikasi === "cek-tanda-tangan") { API = base; return json; }
+    } catch (e) { /* bukan server kita, coba kandidat berikutnya */ }
+  }
+  return null;
+}
+
+// Memanggil API dan SELALU menghasilkan pesan error yang bisa dibaca manusia
+async function api(path, opsi) {
+  let res;
+  try {
+    res = await fetch(API + path, opsi);
+  } catch (e) {
+    throw new Error("Tidak bisa terhubung ke server. Pastikan terminal yang menjalankan 'python app.py' masih terbuka.");
+  }
+  const tipe = res.headers.get("content-type") || "";
+  if (!tipe.includes("application/json")) {
+    throw new Error(`Server membalas dengan format yang salah (status ${res.status}). ` +
+                    "Buka aplikasi lewat http://localhost:5000");
+  }
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.error || `Terjadi kesalahan (status ${res.status})`);
+  return json;
+}
+
+const urlDataset = (rel) => `${API}/dataset/${rel}`;
+const urlFoto = (id) => `${API}/api/foto/${id}`;
+
+function setStatus(ok, teks) {
+  $("status-server").className = "status " + (ok ? "ok" : "gagal");
+  $("status-server").querySelector("span").textContent = teks;
+}
+
+function tampilkanGalatServer(html) {
+  $("galat-server").innerHTML = html;
+  $("galat-server").style.display = html ? "block" : "none";
+}
+
+// =====================================================================
+// Data yang dipilih pengguna
+// =====================================================================
+// tiap item: {id, file | dataset, urlAsli, urlBersih, status, pesan, tampil}
+// - file    : gambar yang diunggah / di-scan pengguna
+// - dataset : path relatif gambar di folder dataset/, mis. "orang_07/palsu/01.png"
+const data = { ref: [], uji: [] };
+let idBerikut = 1, targetAktif = "ref", aliran = null, serverSiap = false;
+let modeRef = "dataset";                       // "dataset" atau "unggah"
+let dataset = { orang: [], terdaftar: [] };
+
+// sumber (opsional): path dataset jika file diambil dari galeri dataset
+function tambahFile(target, daftar, sumber = null) {
+  daftar = [...daftar].filter(f => f.type.startsWith("image/"));
+  if (!daftar.length) return;
+  if (target === "uji") { data.uji.forEach(hapusUrl); data.uji = []; daftar = daftar.slice(0, 1); }
+  else daftar = daftar.slice(0, MAKS_REF - data.ref.length);
+
+  for (const file of daftar) {
+    const item = { id: idBerikut++, file, sumber, urlAsli: URL.createObjectURL(file),
+                   urlBersih: null, status: "proses", pesan: "Memproses…", tampil: "asli" };
+    data[target].push(item);
+    cekPratinjau(item);
+  }
+  render();
+}
+
+function pilihUjiDataset(rel) {
+  data.uji.forEach(hapusUrl);
+  const item = { id: idBerikut++, file: null, dataset: rel, urlAsli: urlDataset(rel),
+                 urlBersih: null, status: "proses", pesan: "Memproses…", tampil: "asli" };
+  data.uji = [item];
+  cekPratinjau(item);
+  render();
+}
+
+async function cekPratinjau(item) {
+  const fd = new FormData();
+  if (item.dataset) fd.append("dataset", item.dataset);
+  else fd.append("gambar", item.file, item.file.name);
+  try {
+    const json = await api("/api/pratinjau", { method: "POST", body: fd });
+    // dikenali = path dataset jika file ini sama persis dengan gambar di folder dataset/
+    Object.assign(item, { status: "ok", urlBersih: json.pratinjau, tampil: "bersih",
+                          dikenali: json.dikenali,
+                          pesan: json.dikenali ? "✓ " + json.dikenali : "✓ Tanda tangan terdeteksi" });
+  } catch (e) {
+    Object.assign(item, { status: "gagal", pesan: e.message });
+  }
+  render();
+}
+
+function hapusUrl(item) { if (item.file) URL.revokeObjectURL(item.urlAsli); }
+
+function hapusItem(target, id) {
+  const i = data[target].findIndex(x => x.id === id);
+  if (i >= 0) { hapusUrl(data[target][i]); data[target].splice(i, 1); }
+  render();
+}
+
+// =====================================================================
+// Tampilan
+// =====================================================================
+function render() {
+  for (const target of ["ref", "uji"]) {
+    const grid = $("grid-" + target);
+    grid.replaceChildren();
+    for (const item of data[target]) {
+      const kartu = document.createElement("div");
+      kartu.className = "kartu";
+      const img = document.createElement("img");
+      img.src = item.tampil === "bersih" && item.urlBersih ? item.urlBersih : item.urlAsli;
+      const info = document.createElement("div");
+      info.className = "info " + (item.status === "proses" ? "" : item.status);
+      info.textContent = item.pesan;
+      const hapus = document.createElement("button");
+      hapus.className = "hapus"; hapus.textContent = "×"; hapus.title = "Hapus";
+      hapus.onclick = () => hapusItem(target, item.id);
+      kartu.append(img, info, hapus);
+      if (item.urlBersih) {
+        const tukar = document.createElement("button");
+        tukar.className = "tukar";
+        tukar.textContent = item.tampil === "bersih" ? "lihat asli" : "lihat hasil scan";
+        tukar.onclick = () => { item.tampil = item.tampil === "bersih" ? "asli" : "bersih"; render(); };
+        kartu.append(tukar);
+      }
+      grid.append(kartu);
+    }
+  }
+
+  // Di mode dataset, gambar unggahan di langkah 1 tidak dipakai sehingga tidak ikut dicek
+  const refDipakai = modeRef === "unggah" ? data.ref : [];
+  const refOk = modeRef === "dataset"
+    ? ($("pilih-orang").value ? MIN_REF : 0)
+    : data.ref.filter(x => x.status === "ok").length;
+  const ujiOk = data.uji.filter(x => x.status === "ok").length;
+  const adaProses = [...refDipakai, ...data.uji].some(x => x.status === "proses");
+  const adaGagal = [...refDipakai, ...data.uji].some(x => x.status === "gagal");
+
+  let catatan = "";
+  if (!serverSiap) catatan = "Menunggu server…";
+  else if (refOk < MIN_REF) catatan = modeRef === "dataset"
+    ? "Pilih pemilik tanda tangan dari dataset."
+    : `Butuh minimal ${MIN_REF} contoh asli (sekarang ${refOk}).`;
+  else if (!ujiOk) catatan = "Tambahkan tanda tangan yang ingin diperiksa.";
+  else if (adaGagal) catatan = "Hapus gambar yang gagal diproses terlebih dahulu.";
+  $("catatan").textContent = adaProses ? "Memproses gambar…" : catatan;
+  $("btn-cek").disabled = !serverSiap || adaProses || adaGagal || refOk < MIN_REF || !ujiOk;
+}
+
+// =====================================================================
+// Verifikasi
+// =====================================================================
+const ARTI = {
+  "TERIMA": "<b>Kemungkinan besar asli.</b> Tanda tangan ini sangat mirip dengan contoh aslinya.",
+  "PERIKSA MANUAL": "<b>Ragu-ragu.</b> Ada kemiripan, tetapi juga ada perbedaan. Sebaiknya diperiksa langsung oleh manusia.",
+  "TOLAK": "<b>Kemungkinan besar palsu.</b> Tanda tangan ini berbeda cukup jauh dari contoh aslinya.",
+};
+
+// ---------------- animasi ----------------
+const kurangiGerak = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const tunda = (ms) => new Promise(r => setTimeout(r, kurangiGerak ? 0 : ms));
+
+// Scroll halus ke sebuah elemen (easing ease-in-out), mengembalikan Promise saat selesai
+function gulirHalus(el, durasi = 900) {
+  const awal = window.scrollY;
+  const tujuan = Math.max(0, el.getBoundingClientRect().top + window.scrollY - 16);
+  if (kurangiGerak || Math.abs(tujuan - awal) < 2) { window.scrollTo(0, tujuan); return Promise.resolve(); }
+  return new Promise(selesai => {
+    const t0 = performance.now();
+    const langkah = (t) => {
+      const p = Math.min(1, (t - t0) / durasi);
+      const e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+      window.scrollTo(0, awal + (tujuan - awal) * e);
+      if (p < 1) requestAnimationFrame(langkah); else selesai();
+    };
+    requestAnimationFrame(langkah);
+  });
+}
+
+// Blok .reveal muncul (fade + geser ke atas) saat masuk layar ketika di-scroll
+const pengamat = "IntersectionObserver" in window ? new IntersectionObserver((daftar) => {
+  for (const e of daftar) {
+    if (e.isIntersecting) { e.target.classList.add("tampil"); pengamat.unobserve(e.target); }
+  }
+}, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" }) : null;
+
+// Cadangan jika IntersectionObserver tidak berjalan: cek posisi blok saat scroll/resize
+function cekRevealManual() {
+  document.querySelectorAll("#isi-hasil .reveal:not(.tampil)").forEach(el => {
+    if (el.getBoundingClientRect().top < window.innerHeight - 40) el.classList.add("tampil");
+  });
+}
+let jedaCek = null;
+const cekRevealNanti = () => { if (!jedaCek) jedaCek = setTimeout(() => { jedaCek = null; cekRevealManual(); }, 120); };
+window.addEventListener("scroll", cekRevealNanti, { passive: true });
+window.addEventListener("resize", cekRevealNanti);
+
+let pengamanReveal = null;
+function aktifkanReveal() {
+  document.querySelectorAll("#isi-hasil .reveal").forEach(el => {
+    el.classList.remove("tampil");
+    if (kurangiGerak || !pengamat) el.classList.add("tampil");
+    else pengamat.observe(el);
+  });
+  cekRevealNanti();
+  // Pengaman terakhir: setelah 8 detik semua blok pasti ditampilkan
+  clearTimeout(pengamanReveal);
+  pengamanReveal = setTimeout(() => {
+    document.querySelectorAll("#isi-hasil .reveal").forEach(el => el.classList.add("tampil"));
+  }, 8000);
+}
+
+// Angka berjalan dari 0 ke target
+function animasiAngka(el, target, desimal = 1, durasi = 1300) {
+  if (kurangiGerak) { el.textContent = target.toFixed(desimal); return; }
+  const t0 = performance.now();
+  const langkah = (t) => {
+    const p = Math.min(1, (t - t0) / durasi);
+    el.textContent = (target * (1 - Math.pow(1 - p, 3))).toFixed(desimal);
+    if (p < 1) requestAnimationFrame(langkah);
+  };
+  requestAnimationFrame(langkah);
+}
+
+// Tahapan di loader dinyalakan satu per satu selama server memproses
+async function jalankanTahap(permintaan) {
+  const li = [...$("tahap").children];
+  li.forEach(l => l.className = "");
+  for (let i = 0; i < li.length; i++) {
+    li[i].className = "aktif";
+    await tunda(420);
+    if (i < li.length - 1) li[i].className = "selesai";
+  }
+  await permintaan;                       // tahap terakhir tetap aktif sampai server selesai
+  li[li.length - 1].className = "selesai";
+  await tunda(300);
+}
+
+// ---------------- tombol periksa ----------------
+$("btn-cek").onclick = async () => {
+  const btn = $("btn-cek");
+  btn.disabled = true; btn.textContent = "Memeriksa…";
+  $("galat").style.display = "none";
+
+  const fd = new FormData();
+  if (modeRef === "dataset") fd.append("orang", $("pilih-orang").value);
+  else data.ref.forEach(x => fd.append("referensi", x.file, x.file.name));
+  const uji = data.uji[0];
+  if (uji.dataset) fd.append("uji_dataset", uji.dataset);
+  else fd.append("uji", uji.file, uji.file.name);
+
+  // Tampilkan kartu hasil dengan loader, lalu scroll halus ke sana
+  $("hasil").style.display = "block";
+  $("isi-hasil").hidden = true;
+  $("memuat").classList.add("aktif");
+  const permintaan = api("/api/verifikasi", { method: "POST", body: fd });
+  permintaan.catch(() => {});             // error ditangani di bawah; cegah peringatan "unhandled"
+
+  try {
+    await Promise.all([gulirHalus($("hasil")), jalankanTahap(permintaan)]);
+    const h = await permintaan;
+    $("memuat").classList.remove("aktif");
+    tampilkanHasil(h, uji);
+    muatRiwayat();
+  } catch (e) {
+    $("memuat").classList.remove("aktif");
+    $("hasil").style.display = "none";
+    $("galat").textContent = e.message;
+    $("galat").style.display = "block";
+    $("galat").scrollIntoView({ behavior: kurangiGerak ? "auto" : "smooth", block: "center" });
+  } finally {
+    btn.textContent = "Periksa Tanda Tangan";
+    render();
+  }
+};
+
+// ---------------- pembantu ----------------
+function kelasLencana(keputusan) { return keputusan.split(" ")[0]; }
+
+function nilaiBenarSalah(keputusan, label) {
+  if (keputusan === "PERIKSA MANUAL") return ["ragu", "⚠ Sistem ragu — perlu dicek manual"];
+  if ((keputusan === "TERIMA") === (label === "asli")) return ["benar", "✓ Sistem BENAR"];
+  return ["salah", "✗ Sistem SALAH"];
+}
+
+function sel(isi, kelas) {
+  const td = document.createElement("td");
+  if (isi instanceof Node) td.append(isi); else td.textContent = isi;
+  if (kelas) td.className = kelas;
+  return td;
+}
+
+function bar(nilai, maks, kelas, urutan = 0) {
+  const wadah = document.createElement("div");
+  wadah.className = "bar";
+  const isi = document.createElement("i");
+  isi.style.width = Math.min(100, (nilai / (maks || 1)) * 100) + "%";
+  isi.style.setProperty("--i", urutan);
+  if (kelas) isi.className = kelas;
+  wadah.append(isi);
+  return wadah;
+}
+
+function teksLabel(label) {
+  const s = document.createElement("span");
+  s.className = "label-teks " + label;
+  s.textContent = label.toUpperCase();
+  return s;
+}
+
+function barisAnim(urutan, ...sel) {
+  const tr = document.createElement("tr");
+  tr.className = "anim-baris";
+  tr.style.setProperty("--i", urutan);
+  tr.append(...sel);
+  return tr;
+}
+
+const angka = (v, d = 4) => Number(v).toFixed(d);
+
+// ---------------- isi hasil ----------------
+function tampilkanHasil(h, itemUji) {
+  // A. Kesimpulan
+  const lencana = $("h-lencana");
+  lencana.textContent = h.keputusan;
+  lencana.className = "lencana " + kelasLencana(h.keputusan);
+  $("h-arti").innerHTML = ARTI[h.keputusan];
+
+  const kotak = $("h-label");
+  if (h.label_sebenarnya) {
+    const pemilikLain = !h.uji_sumber.startsWith(h.pemilik_referensi + "/");
+    const label = h.label_sebenarnya.toUpperCase() + (pemilikLain ? " (tanda tangan orang lain)" : "");
+    const [kelas, nilai] = nilaiBenarSalah(h.keputusan, h.label_sebenarnya);
+    kotak.className = "label-asli " + kelas;
+    kotak.innerHTML = "Label sebenarnya di dataset: <b></b> · Keputusan sistem: <b></b> → <b></b>";
+    const b = kotak.querySelectorAll("b");
+    b[0].textContent = label; b[1].textContent = h.keputusan; b[2].textContent = nilai;
+    kotak.style.display = "block";
+  } else {
+    kotak.style.display = "none";
+  }
+
+  isiPerbandingan(h, itemUji);
+  isiPerhitungan(h);
+
+  $("h-simpan").textContent = h.id_verifikasi
+    ? `💾 Tersimpan di database sebagai riwayat #${h.id_verifikasi}` +
+      (h.jumlah_foto_disimpan ? ` (${h.jumlah_foto_disimpan} foto unggahan)` : "")
+    : "⚠ Hasil tidak tersimpan ke database (lihat terminal server).";
+
+  // Tampilkan lalu jalankan animasi
+  const penanda = $("h-penanda");
+  penanda.style.transition = "none";
+  penanda.style.left = "0%";
+  $("isi-hasil").hidden = false;
+  void penanda.offsetWidth;               // paksa browser menggambar posisi awal
+  penanda.style.transition = "";
+  aktifkanReveal();
+  requestAnimationFrame(() => { penanda.style.left = Math.min(Math.max(h.skor, 0), 100) + "%"; });
+  animasiAngka($("h-skor"), h.skor, 1);
+}
+
+// B. Perbandingan tanda tangan asli vs yang diperiksa
+function isiPerbandingan(h, itemUji) {
+  const p = h.perbandingan;
+  $("b-asli").src = p.gambar_terdekat || "";
+  $("b-asli-nama").textContent = p.terdekat || "-";
+  $("b-uji").src = p.gambar_uji;
+  $("b-uji-nama").textContent = h.uji_sumber || (itemUji && itemUji.file ? itemUji.file.name : "hasil scan");
+  $("b-tumpang").src = p.tumpang_tindih || "";
+
+  const wadah = $("b-angka");
+  wadah.replaceChildren();
+  if (p.rata_antar_asli !== null && p.rata_uji_ke_asli !== null) {
+    const maks = Math.max(p.rata_antar_asli, p.rata_uji_ke_asli);
+    const kali = p.rata_uji_ke_asli / p.rata_antar_asli;
+    const curiga = kali > 1.3;
+    const baris = (teks, nilai, kelas, i) => {
+      const d = document.createElement("div");
+      d.className = "baris-angka";
+      const t = document.createElement("span"); t.textContent = teks;
+      const b = document.createElement("b"); b.textContent = nilai.toFixed(3);
+      d.append(t, bar(nilai, maks, kelas, i), b);
+      return d;
+    };
+    const kesimpulan = document.createElement("div");
+    kesimpulan.className = "kesimpulan-banding " + (curiga ? "curiga" : "wajar");
+    kesimpulan.textContent = curiga
+      ? `Perbedaannya ${kali.toFixed(1)}× lebih besar daripada perbedaan wajar antar tanda tangan asli → mencurigakan.`
+      : `Perbedaannya ${kali.toFixed(1)}× perbedaan wajar antar tanda tangan asli → masih dalam batas wajar.`;
+    wadah.append(
+      baris("Perbedaan wajar antar sesama tanda tangan asli", p.rata_antar_asli, "rendah", 0),
+      baris("Perbedaan tanda tangan diperiksa vs asli", p.rata_uji_ke_asli, curiga ? "tinggi" : "rendah", 1),
+      kesimpulan);
+  }
+
+  $("b-semua-judul").textContent = p.per_contoh.length
+    ? `Semua contoh asli (${p.per_contoh.length}), diurutkan dari yang paling mirip — angka = perbedaan dengan tanda tangan yang diperiksa:`
+    : "";
+  $("b-semua").replaceChildren(...p.per_contoh.map((c, i) => {
+    const fig = document.createElement("figure");
+    fig.className = "anim-baris" + (i === 0 ? " terdekat" : "");
+    fig.style.setProperty("--i", i);
+    const img = document.createElement("img"); img.src = c.gambar; img.alt = c.nama; img.title = c.nama;
+    const cap = document.createElement("figcaption"); cap.textContent = c.jarak.toFixed(3);
+    fig.append(img, cap);
+    return fig;
+  }));
+}
+
+// C. Perhitungan KNN langkah demi langkah
+function isiPerhitungan(h) {
+  const k = h.knn;
+  const n = h.fitur.length;
+
+  // Langkah 1: selisih fitur
+  const maksSelisih = Math.max(...h.fitur.map(f => f.selisih), 0.0001);
+  $("t-fitur").tBodies[0].replaceChildren(...h.fitur.map((f, i) => barisAnim(i,
+    sel(f.nama), sel(angka(f.referensi)), sel(angka(f.uji)), sel(angka(f.selisih)),
+    sel(bar(f.selisih, maksSelisih, f.selisih >= maksSelisih * 0.66 ? "tinggi" : "", i)))));
+
+  // Langkah 2: jarak Euclidean + contoh substitusi untuk tetangga terdekat
+  $("p-jarak").innerHTML = "";
+  $("p-jarak").append(`Vektor selisih x (${n} fitur) dibandingkan dengan `,
+    Object.assign(document.createElement("b"), { textContent: `${k.jumlah_data_latih} vektor selisih data latih` }),
+    " yang labelnya sudah diketahui (asli/palsu).");
+  const t1 = k.tetangga[0];
+  const asal1 = t1.asal ? `${t1.asal.orang} ↔ ${t1.asal.jenis}/${t1.asal.file}` : "data latih #1";
+  $("p-contoh-jarak").textContent = `Contoh perhitungan untuk data latih terdekat (#1, ${asal1}):`;
+  const lebarNama = Math.max(...h.fitur.map(f => f.nama.length));
+  let jumlah = 0;
+  const barisSub = h.fitur.map((f, j) => {
+    const a = k.x[j], b = t1.vektor[j], kuadrat = (a - b) ** 2;
+    jumlah += kuadrat;
+    return `${f.nama.padEnd(lebarNama)}  (${angka(a)} − ${angka(b)})² = ${kuadrat.toFixed(6)}`;
+  });
+  const s = $("s-jarak");
+  s.replaceChildren(barisSub.join("\n") + "\n" + "─".repeat(lebarNama + 36) + "\n");
+  const total = document.createElement("span");
+  total.className = "total";
+  total.textContent = `${"Σ".padEnd(lebarNama)}  = ${jumlah.toFixed(6)}\n` +
+                      `d = √${jumlah.toFixed(6)} = ${angka(t1.jarak)}`;
+  s.append(total);
+
+  // Langkah 3: K tetangga terdekat
+  $("p-k").textContent = `Ke-${k.jumlah_data_latih} jarak diurutkan dari yang terkecil, lalu diambil K = ${k.k} ` +
+                         `teratas (nilai K dipilih oleh algoritma genetika).`;
+  let adaSama = false;
+  $("t-tetangga").tBodies[0].replaceChildren(...k.tetangga.map((t, i) => {
+    const asal = t.asal ? `${t.asal.orang} ↔ ${t.asal.jenis}/${t.asal.file}` : "(tidak diketahui)";
+    const tr = barisAnim(i, sel(t.peringkat), sel(asal + (t.sama_dengan_uji ? "  ⚠ gambar yang sama" : "")),
+                         sel(teksLabel(t.label)), sel(angka(t.jarak)));
+    if (t.sama_dengan_uji) { tr.classList.add("sama"); adaSama = true; }
+    return tr;
+  }));
+  $("catatan-latih").textContent = adaSama
+    ? "⚠ Gambar yang diperiksa ternyata ikut menjadi data latih, sehingga KNN menemukan dirinya sendiri. " +
+      "Untuk pengujian yang adil, gunakan gambar yang tidak dipakai saat pelatihan."
+    : "";
+
+  // Langkah 4: voting
+  $("chips").replaceChildren(...k.tetangga.map((t, i) => {
+    const c = document.createElement("span");
+    c.className = "chip " + t.label;
+    c.style.setProperty("--i", i);
+    c.textContent = `#${t.peringkat} ${t.label}`;
+    return c;
+  }));
+  const pAsli = k.jumlah_asli / k.k, pPalsu = k.jumlah_palsu / k.k;
+  $("s-vote").textContent =
+    `Tetangga berlabel asli = ${k.jumlah_asli}, berlabel palsu = ${k.jumlah_palsu}\n` +
+    `P(asli)  = ${k.jumlah_asli} / ${k.k} = ${pAsli.toFixed(2)}\n` +
+    `P(palsu) = ${k.jumlah_palsu} / ${k.k} = ${pPalsu.toFixed(2)}`;
+  const hk = $("hasil-knn");
+  hk.className = "hasil-hitung " + k.prediksi;
+  hk.textContent = `Prediksi KNN: ${k.prediksi.toUpperCase()}  (P(asli) = ${pAsli.toFixed(2)} ` +
+                   `${pAsli > 0.5 ? ">" : "≤"} 0,5)`;
+
+  // Langkah 5: fuzzy
+  const mentah = h.jarak_profil_mentah / h.skala_jarak;
+  const aturan = h.aturan.map(r =>
+    `  JIKA vote ${r.vote} DAN jarak ${r.jarak} MAKA curiga ${r.curiga}  (α = ${r.alpha.toFixed(2)})`).join("\n");
+  $("s-fuzzy").textContent =
+    `‖x‖ / √n = ${h.jarak_profil_mentah.toFixed(4)}\n` +
+    `D = ${h.jarak_profil_mentah.toFixed(4)} / ${h.skala_jarak.toFixed(4)} = ${mentah.toFixed(2)}` +
+    (mentah > 1 ? "  → dibatasi menjadi 1,00" : "") + "\n\n" +
+    `Input fuzzy : vote asli = ${h.vote_asli.toFixed(2)}, jarak D = ${h.jarak.toFixed(2)}\n` +
+    `Aturan aktif:\n${aturan}\n` +
+    `Defuzzifikasi (centroid) → skor kecurigaan = ${h.skor.toFixed(1)}\n\n` +
+    `Skor < 35 → TERIMA · 35–65 → PERIKSA MANUAL · > 65 → TOLAK`;
+  const hf = $("hasil-fuzzy");
+  hf.className = "hasil-hitung " + kelasLencana(h.keputusan);
+  hf.textContent = `Keputusan akhir: ${h.keputusan}  (skor ${h.skor.toFixed(1)})`;
+}
+
+// =====================================================================
+// Riwayat (database)
+// =====================================================================
+async function muatRiwayat() {
+  const wadah = $("daftar-riwayat");
+  let riwayat;
+  try {
+    riwayat = (await api("/api/riwayat")).riwayat;
+  } catch (e) {
+    wadah.innerHTML = `<div class="kosong"></div>`;
+    wadah.firstChild.textContent = e.message;
+    return;
+  }
+  if (!riwayat.length) {
+    wadah.innerHTML = `<div class="kosong">Belum ada pemeriksaan. Hasil pemeriksaan akan muncul di sini.</div>`;
+    return;
+  }
+  wadah.replaceChildren(...riwayat.map(barisRiwayat));
+}
+
+function barisRiwayat(r) {
+  const baris = document.createElement("div");
+  baris.className = "riwayat-baris";
+
+  const fotoUji = r.foto.find(f => f.peran === "uji");
+  const img = document.createElement("img");
+  img.className = "utama";
+  img.src = fotoUji ? urlFoto(fotoUji.id) : (r.uji_dataset ? urlDataset(r.uji_dataset) : "");
+  img.alt = "tanda tangan diperiksa";
+
+  const teks = document.createElement("div");
+  teks.className = "teks";
+  const lencana = document.createElement("span");
+  lencana.className = "lencana kecil " + kelasLencana(r.keputusan);
+  lencana.textContent = r.keputusan;
+  const judul = document.createElement("span");
+  judul.textContent = ` skor ${r.skor.toFixed(1)} · #${r.id}`;
+  const ket = document.createElement("small");
+  const ref = r.mode_referensi === "dataset" ? `referensi ${r.orang} (dataset)`
+            : `${r.foto.filter(f => f.peran === "referensi").length} foto referensi`;
+  const uji = fotoUji ? fotoUji.nama_file : r.uji_dataset;
+  let isi = `${r.waktu.replace("T", " ")} · ${ref} · diperiksa: ${uji}`;
+  if (r.label_sebenarnya) isi += ` · label: ${r.label_sebenarnya} → ${nilaiBenarSalah(r.keputusan, r.label_sebenarnya)[1]}`;
+  ket.textContent = isi;
+  teks.append(lencana, judul, ket);
+
+  const fotoRef = r.foto.filter(f => f.peran === "referensi");
+  if (fotoRef.length) {
+    const wadahRef = document.createElement("div");
+    wadahRef.className = "ref";
+    for (const f of fotoRef) {
+      const a = document.createElement("img");
+      a.src = urlFoto(f.id); a.title = f.nama_file; a.loading = "lazy";
+      wadahRef.append(a);
+    }
+    teks.append(wadahRef);
+  }
+
+  const hapus = document.createElement("button");
+  hapus.className = "btn-dua btn-kecil";
+  hapus.textContent = "Hapus";
+  hapus.onclick = async () => {
+    if (!confirm(`Hapus riwayat #${r.id} beserta fotonya dari database?`)) return;
+    try { await api(`/api/riwayat/${r.id}`, { method: "DELETE" }); muatRiwayat(); }
+    catch (e) { alert(e.message); }
+  };
+
+  baris.append(img, teks, hapus);
+  return baris;
+}
+
+// =====================================================================
+// Pilih file & drag-drop
+// =====================================================================
+document.querySelectorAll("[data-pilih]").forEach(b => b.onclick = () => {
+  targetAktif = b.dataset.pilih;
+  $("input-file").multiple = targetAktif === "ref";
+  $("input-file").click();
+});
+$("input-file").onchange = (e) => { tambahFile(targetAktif, e.target.files); e.target.value = ""; };
+$("input-foto").onchange = (e) => { tambahFile(targetAktif, e.target.files); e.target.value = ""; };
+
+for (const target of ["ref", "uji"]) {
+  const zona = $("drop-" + target);
+  zona.ondragover = (e) => { e.preventDefault(); zona.classList.add("aktif"); };
+  zona.ondragleave = () => zona.classList.remove("aktif");
+  zona.ondrop = (e) => { e.preventDefault(); zona.classList.remove("aktif"); tambahFile(target, e.dataTransfer.files); };
+}
+
+// =====================================================================
+// Scan kamera
+// =====================================================================
+document.querySelectorAll("[data-kamera]").forEach(b => b.onclick = async () => {
+  targetAktif = b.dataset.kamera;
+  // getUserMedia hanya tersedia di localhost/HTTPS. Selain itu (mis. HP lewat Wi-Fi)
+  // pakai kamera bawaan HP melalui input file.
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $("input-foto").click(); return; }
+  try {
+    aliran = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } } });
+    $("video").srcObject = aliran;
+    $("btn-batal").textContent = targetAktif === "ref" ? "Selesai" : "Batal";
+    perbaruiTombolJepret();
+    $("modal").style.display = "flex";
+  } catch (e) {
+    $("input-foto").click();
+  }
+});
+
+function tutupKamera() {
+  if (aliran) aliran.getTracks().forEach(t => t.stop());
+  aliran = null;
+  $("modal").style.display = "none";
+}
+$("btn-batal").onclick = tutupKamera;
+
+function perbaruiTombolJepret() {
+  $("btn-jepret").textContent = targetAktif === "ref"
+    ? `Ambil gambar (${data.ref.length}/${MAKS_REF})` : "Ambil gambar";
+}
+
+$("btn-jepret").onclick = () => {
+  const v = $("video");
+  // Potong hanya area di dalam kotak panduan (8% kiri/kanan, 25% atas/bawah)
+  const sx = v.videoWidth * 0.08, sy = v.videoHeight * 0.25;
+  const sw = v.videoWidth * 0.84, sh = v.videoHeight * 0.5;
+  const kanvas = document.createElement("canvas");
+  kanvas.width = sw; kanvas.height = sh;
+  kanvas.getContext("2d").drawImage(v, sx, sy, sw, sh, 0, 0, sw, sh);
+  kanvas.toBlob((blob) => {
+    const nama = `scan_${new Date().toISOString().replace(/[:.]/g, "-")}.png`;
+    tambahFile(targetAktif, [new File([blob], nama, { type: "image/png" })]);
+    perbaruiTombolJepret();
+    if (targetAktif === "uji" || data.ref.length >= MAKS_REF) tutupKamera();
+  }, "image/png");
+};
+
+// =====================================================================
+// Dataset
+// =====================================================================
+function kartuGambar(rel, onclick) {
+  const kartu = document.createElement("div");
+  kartu.className = "kartu";
+  const img = document.createElement("img");
+  img.src = urlDataset(rel); img.loading = "lazy";
+  const info = document.createElement("div");
+  info.className = "info"; info.textContent = rel.split("/").pop();
+  kartu.append(img, info);
+  if (onclick) kartu.onclick = onclick;
+  return kartu;
+}
+
+function cariOrang(nama) { return dataset.orang.find(o => o.nama === nama); }
+
+function isiPilihan(select, daftarNama, teksKosong) {
+  select.replaceChildren(...daftarNama.map(n => new Option(n, n)));
+  if (!daftarNama.length) select.append(new Option(teksKosong, ""));
+}
+
+function tampilkanOrang() {
+  const o = cariOrang($("pilih-orang").value);
+  $("grid-orang").replaceChildren(...(o ? o.asli.map(rel => kartuGambar(rel)) : []));
+  render();
+}
+
+// Galeri dipakai untuk dua hal:
+//  - target "ref": memilih BEBERAPA contoh asli (langkah 1, tab unggah)
+//  - target "uji": memilih SATU tanda tangan yang diperiksa (langkah 2)
+let galeriTarget = "uji";
+
+const asalItem = (x) => x.sumber || x.dikenali;     // path dataset sebuah item (jika ada)
+
+function isiGaleri() {
+  const o = cariOrang($("galeri-orang").value);
+  const dipilih = new Set(data.ref.map(asalItem).filter(Boolean));
+  for (const jenis of ["asli", "palsu"]) {
+    $("galeri-" + jenis).replaceChildren(...(o ? o[jenis] : []).map(rel => {
+      const kartu = kartuGambar(rel, () => klikGaleri(rel, kartu));
+      if (galeriTarget === "ref" && dipilih.has(rel)) kartu.classList.add("terpilih");
+      return kartu;
+    }));
+  }
+  $("galeri-judul").textContent = galeriTarget === "ref"
+    ? "Ambil contoh tanda tangan asli dari dataset" : "Pilih tanda tangan yang ingin diperiksa";
+  $("galeri-info").textContent = galeriTarget === "ref"
+    ? `Klik beberapa tanda tangan ASLI (disarankan 5). Terpilih: ${data.ref.length}/${MAKS_REF}. Klik lagi untuk membatalkan.`
+    : "Klik satu gambar.";
+}
+
+async function klikGaleri(rel, kartu) {
+  if (galeriTarget === "uji") {
+    pilihUjiDataset(rel);
+    $("galeri").style.display = "none";
+    return;
+  }
+  // target "ref": klik = tambah, klik lagi = batalkan
+  const ada = data.ref.find(x => asalItem(x) === rel);
+  if (ada) { hapusItem("ref", ada.id); isiGaleri(); return; }
+  if (data.ref.length >= MAKS_REF) { alert(`Maksimal ${MAKS_REF} contoh.`); return; }
+  try {
+    const res = await fetch(urlDataset(rel));
+    if (!res.ok) throw new Error(`status ${res.status}`);
+    const blob = await res.blob();
+    // Diperlakukan sama seperti file yang diunggah pengguna (ikut disimpan ke database)
+    tambahFile("ref", [new File([blob], rel.replaceAll("/", "_"), { type: blob.type || "image/png" })], rel);
+  } catch (e) {
+    alert("Gagal mengambil gambar dari dataset: " + e.message);
+  }
+  isiGaleri();
+}
+
+function bukaGaleri(target) {
+  if (!serverSiap) return;
+  galeriTarget = target;
+  // Orang yang dibuka pertama: pemilik yang sedang dipakai di langkah 1 (jika diketahui)
+  let orang = null;
+  if (modeRef === "dataset") orang = $("pilih-orang").value;
+  else {
+    const asal = data.ref.map(asalItem).filter(Boolean);
+    if (asal.length) orang = asal[asal.length - 1].split("/")[0];
+  }
+  if (orang && cariOrang(orang)) $("galeri-orang").value = orang;
+  isiGaleri();
+  $("galeri").style.display = "flex";
+}
+
+async function muatDataset() {
+  try {
+    dataset = await api("/api/dataset");
+  } catch (e) {
+    dataset = { orang: [], terdaftar: [] };
+    $("galat-server").textContent = "Gagal memuat dataset: " + e.message;
+    $("galat-server").style.display = "block";
+  }
+  if (dataset.pesan_model) {
+    $("galat-server").textContent = dataset.pesan_model;
+    $("galat-server").style.display = "block";
+  }
+  // Langkah 1 hanya menampilkan orang yang punya profil referensi di model
+  const terdaftar = dataset.orang.map(o => o.nama).filter(n => dataset.terdaftar.includes(n));
+  isiPilihan($("pilih-orang"), terdaftar, "(tidak ada orang terdaftar)");
+  isiPilihan($("galeri-orang"), dataset.orang.map(o => o.nama), "(dataset kosong)");
+  if (!terdaftar.length) gantiMode("unggah");
+  tampilkanOrang();
+}
+
+function gantiMode(mode) {
+  modeRef = mode;
+  document.querySelectorAll("[data-mode]").forEach(b => b.classList.toggle("aktif", b.dataset.mode === mode));
+  $("panel-dataset").hidden = mode !== "dataset";
+  $("panel-unggah").hidden = mode !== "unggah";
+  render();
+}
+
+document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => gantiMode(b.dataset.mode));
+$("pilih-orang").onchange = tampilkanOrang;
+$("galeri-orang").onchange = isiGaleri;
+document.querySelectorAll("[data-galeri]").forEach(b => b.onclick = () => bukaGaleri(b.dataset.galeri));
+$("galeri-tutup").onclick = () => { $("galeri").style.display = "none"; };
+$("galeri").onclick = (e) => { if (e.target.id === "galeri") $("galeri").style.display = "none"; };
+
+// =====================================================================
+// Mulai
+// =====================================================================
+async function mulai() {
+  render();
+  const config = await temukanServer();
+  if (!config) {
+    setStatus(false, "Server tidak terhubung");
+    tampilkanGalatServer(
+      "<b>Server Flask tidak ditemukan.</b> Halaman ini butuh backend Python agar bisa bekerja.<br>" +
+      "1. Buka terminal di folder proyek, jalankan: <code>.venv\\Scripts\\python.exe app.py</code><br>" +
+      "2. Buka <a href='http://localhost:5000'>http://localhost:5000</a> " +
+      "(jangan membuka file index.html langsung / lewat Live Server).<br>" +
+      "<button class='btn-dua btn-kecil' onclick='location.reload()' style='margin-top:8px'>Coba lagi</button>");
+    $("daftar-riwayat").innerHTML = "<div class='kosong'>Server tidak terhubung.</div>";
+    isiPilihan($("pilih-orang"), [], "(server tidak terhubung)");
+    $("catatan").textContent = "Server tidak terhubung.";
+    return;
+  }
+  MIN_REF = config.min_ref; MAKS_REF = config.maks_ref;
+  document.querySelectorAll(".min-ref").forEach(e => e.textContent = MIN_REF);
+  document.querySelectorAll(".maks-ref").forEach(e => e.textContent = MAKS_REF);
+  setStatus(true, API ? `Terhubung ke ${API}` : "Terhubung ke server");
+  serverSiap = true;
+  await muatDataset();
+  muatRiwayat();
+}
+
+mulai();
+</script>
+</body>
+</html>
