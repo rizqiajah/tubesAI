@@ -4,27 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ judul }} · CekTTD</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2316213A'/><path d='M6 21c3-8 5-11 6-9s-2 9 1 8 4-9 6-8-1 7 2 7 3-3 5-4' fill='none' stroke='%23E0703A' stroke-width='2.4' stroke-linecap='round'/></svg>">
-  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=5">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23eef3ed'/><path d='M5 21c3-9 6-13 7-10s-3 10 0 9 4-10 6-9-1 8 2 8 3-3 7-5' fill='none' stroke='%233b51a3' stroke-width='2.8' stroke-linecap='round'/></svg>">
+  <script src="{{ url_for('static', filename='app.js') }}?v=5" defer></script>
 </head>
 <body data-halaman="{% block halaman %}{% endblock %}" data-n="{{ jumlah_rujukan }}" data-maks="{{ maks_bandingkan }}" data-ada-dataset="{{ 1 if ada_dataset else 0 }}">
 <header class="kepala">
   <div class="wadah">
-    <a class="logo" href="/">
-      <span class="logo-ikon"><svg width="22" height="22" viewBox="0 0 32 32"><path d="M4 21c3-8 5-11 6-9s-2 9 1 8 4-9 6-8-1 7 2 7 3-3 6-4" fill="none" stroke="#E0703A" stroke-width="2.6" stroke-linecap="round"/></svg></span>
-      <span>Cek<b>TTD</b></span>
+    <a class="logo" href="/" aria-label="CekTTD, ke beranda">CekTTD
+      <svg viewBox="0 0 84 12" aria-hidden="true"><path d="M2 8C12 2 17 2 18 5s-5 5-2 5 9-7 13-6-2 5 2 5 20-6 51-5" fill="none" stroke="#3b51a3" stroke-width="2" stroke-linecap="round"/></svg>
     </a>
-    <button class="menu-btn" aria-label="Menu">☰</button>
+    <button class="menu-btn" type="button" aria-expanded="false">Menu</button>
     <nav class="nav">
-      {% set p = request.path %}
-      <a href="/daftar" class="{{ 'aktif' if p == '/daftar' }}">Daftarkan TTD</a>
-      <a href="/cek" class="{{ 'aktif' if p == '/cek' }}">Cek Keaslian</a>
-      <a href="/bandingkan" class="{{ 'aktif' if p == '/bandingkan' }}">Bandingkan</a>
-      <a href="/database" class="{{ 'aktif' if p == '/database' }}">Database</a>
-      <a href="/riwayat" class="{{ 'aktif' if p == '/riwayat' }}">Riwayat</a>
-      <a href="/evaluasi" class="{{ 'aktif' if p == '/evaluasi' }}">Evaluasi</a>
-      <a href="/model" class="{{ 'aktif' if p == '/model' }}">Model</a>
+      {% for alamat, nama in [("/cek", "Cek"), ("/daftar", "Daftarkan"), ("/bandingkan", "Bandingkan"), ("/database", "Database"),
+                              ("/riwayat", "Riwayat"), ("/evaluasi", "Evaluasi"), ("/model", "Model"), ("/cara-kerja", "Cara kerja")] %}
+      <a href="{{ alamat }}"{% if request.path == alamat %} class="aktif" aria-current="page"{% endif %}>{{ nama }}</a>
+      {% endfor %}
     </nav>
   </div>
 </header>
@@ -32,9 +27,10 @@
 {% block isi %}{% endblock %}
 </main>
 <footer class="kaki">
-  <div class="wadah">CekTTD · Cek Keaslian Tanda Tangan · Tugas Besar Kecerdasan Buatan.
-    Dataset latih: CEDAR Signature (Srihari dkk., University at Buffalo).
-    Data tanda tangan disimpan di komputer ini saja (folder <code>data/</code>). <a href="/cara-kerja">Cara kerja</a></div>
+  <div class="wadah">
+    <p>CekTTD, tugas besar mata kuliah Kecerdasan Buatan.</p>
+    <p>Modelnya belajar dari dataset CEDAR Signature (Srihari dkk., University at Buffalo). Tanda tangan yang didaftarkan disimpan di server tempat website ini berjalan.</p>
+  </div>
 </footer>
 </body>
 </html>

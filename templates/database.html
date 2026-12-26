@@ -6,15 +6,15 @@
 </div>
 
 {% if masuk %}
-<div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-bottom:14px">
+<div class="baris-atas">
+  <a class="tombol" href="/daftar">Daftarkan profil baru</a>
+  <button class="tombol garis kiri" id="impor-cedar" type="button">Impor 10 profil contoh CEDAR</button>
   <button class="tombol garis" id="ganti-sandi" type="button">Ganti kata sandi</button>
-  <button class="tombol garis" id="keluar" type="button">🔒 Kunci lagi</button>
-  <button class="tombol garis" id="impor-cedar" type="button">Impor 10 profil contoh CEDAR</button>
-  <a class="tombol" href="/daftar">+ Daftarkan profil baru</a></div>
+  <button class="tombol garis" id="keluar" type="button">Kunci lagi</button></div>
 <form class="kartu sembunyi kotak-sandi" id="form-ganti" autocomplete="off">
   <h2>Ganti kata sandi</h2>
   <label class="field">Kata sandi lama<input type="password" name="lama" required autocomplete="current-password"></label>
-  <label class="field">Kata sandi baru (min. {{ panjang_min_sandi }} karakter)<input type="password" name="baru" required minlength="{{ panjang_min_sandi }}" autocomplete="new-password"></label>
+  <label class="field">Kata sandi baru (minimal {{ panjang_min_sandi }} karakter)<input type="password" name="baru" required minlength="{{ panjang_min_sandi }}" autocomplete="new-password"></label>
   <div id="galat-ganti"></div>
   <button class="tombol" type="submit">Simpan kata sandi baru</button>
 </form>

@@ -5,9 +5,9 @@
   <h1>Riwayat Pengecekan</h1>
 </div>
 {% if masuk %}
-<div style="display:flex;gap:14px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-bottom:14px">
-  <label class="centang" style="margin:0"><input type="checkbox" id="simpan-uji"> Simpan gambar TTD yang dicek ke riwayat</label>
-  <button class="tombol garis" id="keluar" type="button">🔒 Kunci lagi</button></div>
+<div class="baris-atas">
+  <label class="centang kiri"><input type="checkbox" id="simpan-uji"> Ikut simpan gambar tanda tangan yang dicek</label>
+  <button class="tombol garis" id="keluar" type="button">Kunci lagi</button></div>
 <div class="kartu" id="tabel"><div class="kosong">Memuat…</div></div>
 {% else %}
 {% include "_kunci.html" %}

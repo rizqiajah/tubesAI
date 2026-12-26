@@ -1,71 +1,48 @@
 {% extends "base.html" %}
 {% block halaman %}index{% endblock %}
 {% block isi %}
-<section class="hero">
-  <h1>Cek Keaslian Tanda Tangan</h1>
-  <p>Daftarkan {{ jumlah_rujukan }} tanda tangan asli seseorang, lalu foto atau unggah tanda tangan yang diragukan. Sistem memberi skor kecurigaan 0–100 dan keputusan <b>TERIMA</b>, <b>PERIKSA MANUAL</b>, atau <b>TOLAK</b>.</p>
-</section>
-
 {% if not model %}
-<div class="galat">Model belum ada. Jalankan <code>python latih.py</code> terlebih dahulu, lalu jalankan ulang <code>python app.py</code>.</div>
+<div class="galat">Model belum ada. Jalankan <code>python latih.py</code> dulu, lalu jalankan ulang <code>python app.py</code>.</div>
 {% endif %}
 
-<section class="grid-alat" aria-label="Daftar alat">
-  <a class="alat" href="/daftar">
-    <span class="ikon" style="background:#2F5BC4"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span>
-    <h3>Daftarkan TTD Asli</h3>
-    <p>Scan atau unggah {{ jumlah_rujukan }} tanda tangan asli. Rata-rata fiturnya menjadi profil orang itu.</p>
-  </a>
-  <a class="alat utama" href="/cek">
-    <span class="lencana">UTAMA</span>
-    <span class="ikon" style="background:#E0703A"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></span>
-    <h3>Cek Keaslian TTD</h3>
-    <p>Pilih pemiliknya, unggah TTD yang diragukan, dan lihat hasil beserta langkah-langkahnya.</p>
-  </a>
-  <a class="alat" href="/bandingkan">
-    <span class="ikon" style="background:#16213A"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="7" height="12" rx="1.5"/><rect x="14" y="6" width="7" height="12" rx="1.5"/></svg></span>
-    <h3>Bandingkan TTD</h3>
-    <p>Cek cepat tanpa mendaftarkan profil: 1–{{ maks_bandingkan }} TTD rujukan lawan 1 TTD yang dicek.</p>
-  </a>
-  <a class="alat" href="/database">
-    <span class="ikon" style="background:#1E8E5A"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg></span>
-    <h3>Database Profil</h3>
-    <p>Kelola profil tanda tangan, termasuk impor 10 profil contoh dari dataset CEDAR.</p>
-  </a>
-  <a class="alat" href="/riwayat">
-    <span class="ikon" style="background:#6B4FBB"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></span>
-    <h3>Riwayat Pengecekan</h3>
-    <p>Semua hasil pengecekan. Tandai mana yang sebenarnya asli atau palsu.</p>
-  </a>
-  <a class="alat" href="/evaluasi">
-    <span class="ikon" style="background:#B8463A"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V4M4 20h16M7 15l4-5 3 3 5-7"/></svg></span>
-    <h3>Evaluasi</h3>
-    <p>FAR, FRR, porsi PERIKSA MANUAL, dan kurva skor kecurigaan dari riwayat berlabel.</p>
-  </a>
-  <a class="alat" href="/model">
-    <span class="ikon" style="background:#5A6375"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h6"/><circle cx="18" cy="16" r="3"/></svg></span>
-    <h3>Model</h3>
-    <p>Detail model hasil pelatihan, grafik, dan hasil data uji.</p>
-  </a>
-  <a class="alat" href="/cara-kerja">
-    <span class="ikon" style="background:#2A7FA8"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></span>
-    <h3>Cara Kerja</h3>
-    <p>Penjelasan metode yang dipakai: KNN, logika fuzzy, dan algoritma genetika.</p>
-  </a>
+<section class="pembuka">
+  <div>
+    <h1>Cek Keaslian Tanda Tangan</h1>
+    <p>Simpan {{ jumlah_rujukan }} tanda tangan asli seseorang, lalu foto tanda tangan yang kamu ragukan. CekTTD membandingkan bentuknya dan memberi tahu apakah masih wajar, perlu dilihat lagi, atau sebaiknya ditolak.</p>
+    <div class="ajakan">
+      <a class="tombol lebar" href="/cek">Cek tanda tangan</a>
+      <a href="/daftar">Daftarkan yang asli dulu</a>
+    </div>
+  </div>
+  <div class="tebak" id="tebak">
+    <h2>Tiga ditulis orang yang sama, satu tiruan. Yang mana?</h2>
+    <div class="tebak-grid">
+      {% include "_contoh_ttd.html" %}
+    </div>
+    <p id="jawaban" aria-live="polite">Pilih salah satu. Ini coretan contoh, bukan tanda tangan orang sungguhan.</p>
+  </div>
 </section>
 
-<section class="statistik" aria-label="Ringkasan">
-  <div class="stat"><div class="angka" id="st-profil">–</div><div class="ket">Profil di database</div></div>
-  <div class="stat"><div class="angka" id="st-cek">–</div><div class="ket">Total pengecekan</div></div>
-  <div class="stat"><div class="angka" id="st-label">–</div><div class="ket">Pengecekan berlabel (untuk evaluasi)</div></div>
-  <div class="stat"><div class="angka" id="st-dataset">–</div><div class="ket">Orang di folder dataset (CEDAR)</div></div>
-  <div class="stat"><div class="angka" id="st-model">–</div><div class="ket">Model: nilai K dan jumlah fitur</div></div>
-</section>
-
-<h2 style="color:var(--navy)">Cara pakai</h2>
-<section class="langkah">
-  <div><b>1</b><h3 style="margin:4px 0">Daftarkan</h3>Scan {{ jumlah_rujukan }} TTD asli pemilik, atau impor profil contoh CEDAR di menu <a href="/database">Database</a>.</div>
-  <div><b>2</b><h3 style="margin:4px 0">Foto TTD uji</h3>Ambil foto, unggah, tulis langsung, atau pilih dari dataset TTD yang ingin dicek, lalu pilih nama pemiliknya.</div>
-  <div><b>3</b><h3 style="margin:4px 0">Lihat hasil</h3>Sistem memberi skor kecurigaan 0–100 dan keputusan TERIMA, PERIKSA MANUAL, atau TOLAK.</div>
+<section class="dua-bagian">
+  <div>
+    <h2>Baru pertama kali?</h2>
+    <ol class="urutan">
+      <li><a href="/daftar">Daftarkan</a> {{ jumlah_rujukan }} tanda tangan asli dari satu orang. Boleh difoto, diunggah, atau ditulis langsung di layar.</li>
+      <li>Buka <a href="/cek">Cek</a>, pilih nama orangnya, lalu masukkan tanda tangan yang diragukan.</li>
+      <li>Baca hasilnya: TERIMA, PERIKSA MANUAL, atau TOLAK, lengkap dengan alasannya.</li>
+    </ol>
+    <p class="catatan-kaki" id="ringkasan"></p>
+  </div>
+  <div>
+    <h2>Menu lainnya</h2>
+    <ul class="menu-lain">
+      <li><a href="/bandingkan">Bandingkan</a><span>Cek cepat tanpa menyimpan profil siapa pun.</span></li>
+      <li><a href="/riwayat">Riwayat</a><span>Semua pengecekan yang pernah dilakukan.</span></li>
+      <li><a href="/database">Database</a><span>Profil yang tersimpan, termasuk 10 contoh dari CEDAR.</span></li>
+      <li><a href="/evaluasi">Evaluasi</a><span>Seberapa sering sistem keliru, dihitung dari riwayat.</span></li>
+      <li><a href="/model">Model</a><span>Hasil pelatihan dan data ujinya.</span></li>
+      <li><a href="/cara-kerja">Cara kerja</a><span>Penjelasan KNN, logika fuzzy, dan algoritma genetika.</span></li>
+    </ul>
+  </div>
 </section>
 {% endblock %}
